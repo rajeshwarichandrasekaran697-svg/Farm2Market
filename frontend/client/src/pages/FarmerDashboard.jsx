@@ -42,7 +42,7 @@ function FarmerDashboard() {
   const loadProducts = async () => {
     try {
       const res = await fetch(
-        " https://farm2market-1kji.onrender.com/api/products",
+        "https://farm2market-1kji.onrender.com/api/products",
       );
       const data = await res.json();
       setProducts(data);
@@ -55,7 +55,7 @@ function FarmerDashboard() {
   const loadOrders = async () => {
     try {
       const res = await fetch(
-        " https://farm2market-1kji.onrender.com/api/orders/all",
+        "https://farm2market-1kji.onrender.com/api/orders/all",
       );
       const data = await res.json();
       setOrders(Array.isArray(data) ? data : []);
@@ -98,7 +98,7 @@ function FarmerDashboard() {
       if (image) formData.append("images", image);
       if (video) formData.append("videos", video);
 
-      await fetch(" https://farm2market-1kji.onrender.com/api/products/add", {
+      await fetch("https://farm2market-1kji.onrender.com/api/products/add", {
         method: "POST",
         body: formData,
       });
@@ -125,7 +125,7 @@ function FarmerDashboard() {
       if (!newPrice || !newQty) return;
 
       await fetch(
-        ` https://farm2market-1kji.onrender.com/api/products/update/${id}`,
+        `https://farm2market-1kji.onrender.com/api/products/update/${id}`,
         {
           method: "PUT",
           headers: {
@@ -149,7 +149,7 @@ function FarmerDashboard() {
   const deleteProduct = async (id) => {
     try {
       await fetch(
-        ` https://farm2market-1kji.onrender.com/api/products/delete/${id}`,
+        `https://farm2market-1kji.onrender.com/api/products/delete/${id}`,
         {
           method: "DELETE",
         },

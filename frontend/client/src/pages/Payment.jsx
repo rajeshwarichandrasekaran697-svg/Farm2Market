@@ -16,7 +16,7 @@ function Payment() {
 
       // create backend order
       const res = await axios.post(
-        " https://farm2market-1kji.onrender.com/api/payment/create-order",
+        "https://farm2market-1kji.onrender.com/api/payment/create-order",
         {
           productId,
           buyer,
@@ -39,7 +39,7 @@ function Payment() {
         handler: async function (response) {
           // verify payment
           await axios.post(
-            " https://farm2market-1kji.onrender.com/api/payment/verify-payment",
+            "https://farm2market-1kji.onrender.com/api/payment/verify-payment",
             {
               ...response,
               orderId,

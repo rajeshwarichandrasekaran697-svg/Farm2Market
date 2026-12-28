@@ -4,7 +4,7 @@ import { MapContainer, TileLayer, Marker, Polyline } from "react-leaflet";
 import { io } from "socket.io-client";
 import "leaflet/dist/leaflet.css";
 
-const socket = io(" https://farm2market-1kji.onrender.com");
+const socket = io("https://farm2market-1kji.onrender.com");
 
 function TrackOrder() {
   const { id } = useParams();
@@ -32,7 +32,7 @@ function TrackOrder() {
 
   const loadOrder = async () => {
     const res = await fetch(
-      ` https://farm2market-1kji.onrender.com/api/orders/${id}`,
+      `https://farm2market-1kji.onrender.com/api/orders/${id}`,
     );
     const data = await res.json();
     setOrder(data);

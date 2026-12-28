@@ -10,14 +10,14 @@ const Products = ({ userPhone, userRole }) => {
 
   const fetchProducts = async () => {
     const res = await fetch(
-      " https://farm2market-1kji.onrender.com/api/products",
+      "https://farm2market-1kji.onrender.com/api/products",
     );
     setProducts(await res.json());
   };
 
   const handleGenerateQr = async (productId) => {
     const res = await fetch(
-      " https://farm2market-1kji.onrender.com/api/products/generate-qr",
+      "https://farm2market-1kji.onrender.com/api/products/generate-qr",
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -37,14 +37,14 @@ const Products = ({ userPhone, userRole }) => {
           {/* ✅ FIXED IMAGE */}
           {p.images?.length > 0 && (
             <img
-              src={` https://farm2market-1kji.onrender.com/uploads/${p.images[0]}`}
+              src={`https://farm2market-1kji.onrender.com/uploads/${p.images[0]}`}
               width="200"
             />
           )}
 
           {p.video && (
             <video
-              src={` https://farm2market-1kji.onrender.com/uploads/${p.video}`}
+              src={`https://farm2market-1kji.onrender.com/uploads/${p.video}`}
               width="300"
               controls
             />

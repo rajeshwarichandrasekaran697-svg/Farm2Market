@@ -26,7 +26,7 @@ function AddProduct() {
     }
 
     await axios.post(
-      " https://farm2market-1kji.onrender.com/api/products/add",
+      "https://farm2market-1kji.onrender.com/api/products/add",
       formData,
     );
 

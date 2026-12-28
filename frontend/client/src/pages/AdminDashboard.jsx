@@ -11,7 +11,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 
-const socket = io(" https://farm2market-1kji.onrender.com");
+const socket = io("https://farm2market-1kji.onrender.com");
 
 function AdminDashboard() {
   const [orders, setOrders] = useState([]);
@@ -40,7 +40,7 @@ function AdminDashboard() {
   const loadOrders = async () => {
     try {
       const res = await fetch(
-        " https://farm2market-1kji.onrender.com/api/orders/all",
+        "https://farm2market-1kji.onrender.com/api/orders/all",
       );
       const data = await res.json();
       setOrders(Array.isArray(data) ? data : []);
@@ -52,7 +52,7 @@ function AdminDashboard() {
   /* UPDATE */
   const updateStatus = async (id) => {
     await fetch(
-      ` https://farm2market-1kji.onrender.com/api/orders/status/${id}`,
+      `https://farm2market-1kji.onrender.com/api/orders/status/${id}`,
       {
         method: "POST",
       },
@@ -77,7 +77,7 @@ function AdminDashboard() {
 
         try {
           await fetch(
-            ` https://farm2market-1kji.onrender.com/api/orders/location/${orderId}`,
+            `https://farm2market-1kji.onrender.com/api/orders/location/${orderId}`,
             {
               method: "POST",
               headers: { "Content-Type": "application/json" },

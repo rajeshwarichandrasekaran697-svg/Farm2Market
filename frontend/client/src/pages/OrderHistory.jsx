@@ -5,7 +5,7 @@ function OrderHistory() {
 
   useEffect(() => {
     fetch(
-      " https://farm2market-1kji.onrender.com/api/orders/history/9999999999",
+      "https://farm2market-1kji.onrender.com/api/orders/history/9999999999",
     )
       .then((res) => res.json())
       .then((data) => setOrders(data));

@@ -27,7 +27,7 @@ function Login() {
 
     try {
       const res = await fetch(
-        " https://farm2market-1kji.onrender.com/api/auth/send-otp",
+        "https://farm2market-1kji.onrender.com/api/auth/send-otp",
         {
           method: "POST",
           headers: {
@@ -82,7 +82,7 @@ function Login() {
 
     try {
       const res = await fetch(
-        " https://farm2market-1kji.onrender.com/api/auth/verify-otp",
+        "https://farm2market-1kji.onrender.com/api/auth/verify-otp",
         {
           method: "POST",
           headers: {

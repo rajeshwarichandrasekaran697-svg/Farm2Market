@@ -10,7 +10,7 @@ function FarmerSalesDashboard() {
   const loadOrders = async () => {
     try {
       const res = await fetch(
-        " https://farm2market-1kji.onrender.com/api/orders/all",
+        "https://farm2market-1kji.onrender.com/api/orders/all",
       );
 
       const data = await res.json();

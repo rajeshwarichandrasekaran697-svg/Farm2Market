@@ -8,7 +8,7 @@ function ProductDetails() {
   const [comment, setComment] = useState("");
 
   useEffect(() => {
-    fetch(" https://farm2market-1kji.onrender.com/api/products")
+    fetch("https://farm2market-1kji.onrender.com/api/products")
       .then((res) => res.json())
       .then((data) => {
         const found = data.find((p) => p._id === id);
@@ -18,7 +18,7 @@ function ProductDetails() {
 
   const submitReview = async () => {
     await fetch(
-      ` https://farm2market-1kji.onrender.com/api/products/${id}/review`,
+      `https://farm2market-1kji.onrender.com/api/products/${id}/review`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -44,7 +44,7 @@ function ProductDetails() {
 
       {product.image && (
         <img
-          src={` https://farm2market-1kji.onrender.com/uploads/${product.image}`}
+          src={`https://farm2market-1kji.onrender.com/uploads/${product.image}`}
           width="300"
           alt=""
         />
@@ -53,7 +53,7 @@ function ProductDetails() {
       {product.video && (
         <video width="300" controls>
           <source
-            src={` https://farm2market-1kji.onrender.com/uploads/${product.video}`}
+            src={`https://farm2market-1kji.onrender.com/uploads/${product.video}`}
           />
         </video>
       )}

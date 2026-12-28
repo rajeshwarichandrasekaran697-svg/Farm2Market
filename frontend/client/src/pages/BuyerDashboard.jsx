@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import ChatBox from "../components/ChatBox";
 import { io } from "socket.io-client";
 
-const socket = io(" https://farm2market-1kji.onrender.com");
+const socket = io("https://farm2market-1kji.onrender.com");
 
 function BuyerDashboard() {
   const [products, setProducts] = useState([]);
@@ -42,7 +42,7 @@ function BuyerDashboard() {
   const loadProducts = async () => {
     try {
       const res = await fetch(
-        " https://farm2market-1kji.onrender.com/api/products",
+        "https://farm2market-1kji.onrender.com/api/products",
       );
       const data = await res.json();
       setProducts(Array.isArray(data) ? data : []);
@@ -56,7 +56,7 @@ function BuyerDashboard() {
     try {
       // 🔥 REMOVE PHONE FILTER
       const res = await fetch(
-        " https://farm2market-1kji.onrender.com/api/orders/all",
+        "https://farm2market-1kji.onrender.com/api/orders/all",
       );
 
       const data = await res.json();
@@ -76,7 +76,7 @@ function BuyerDashboard() {
 
     try {
       const res = await fetch(
-        " https://farm2market-1kji.onrender.com/api/orders/buy",
+        "https://farm2market-1kji.onrender.com/api/orders/buy",
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -205,7 +205,7 @@ function BuyerDashboard() {
             >
               {p.images?.length > 0 && (
                 <img
-                  src={` https://farm2market-1kji.onrender.com/uploads/${p.images[0]}`}
+                  src={`https://farm2market-1kji.onrender.com/uploads/${p.images[0]}`}
                   style={{
                     width: "100%",
                     height: 150,
@@ -313,7 +313,7 @@ function BuyerDashboard() {
             {selectedProduct.images?.map((img, i) => (
               <img
                 key={i}
-                src={` https://farm2market-1kji.onrender.com/uploads/${img}`}
+                src={`https://farm2market-1kji.onrender.com/uploads/${img}`}
                 style={{ width: "100%", marginTop: 10, borderRadius: 10 }}
               />
             ))}
@@ -321,7 +321,7 @@ function BuyerDashboard() {
             {selectedProduct.videos?.map((vid, i) => (
               <video key={i} controls style={{ width: "100%", marginTop: 10 }}>
                 <source
-                  src={` https://farm2market-1kji.onrender.com/uploads/${vid}`}
+                  src={`https://farm2market-1kji.onrender.com/uploads/${vid}`}
                 />
               </video>
             ))}

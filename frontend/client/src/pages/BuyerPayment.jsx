@@ -13,7 +13,7 @@ function BuyerPayment({ product }) {
 
       // 1️⃣ create backend order
       const res = await fetch(
-        " https://farm2market-1kji.onrender.com/api/payment/create-order",
+        "https://farm2market-1kji.onrender.com/api/payment/create-order",
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -39,7 +39,7 @@ function BuyerPayment({ product }) {
         handler: async function (response) {
           // 2️⃣ verify payment
           await fetch(
-            " https://farm2market-1kji.onrender.com/api/payment/verify-payment",
+            "https://farm2market-1kji.onrender.com/api/payment/verify-payment",
             {
               method: "POST",
               headers: { "Content-Type": "application/json" },

@@ -11,7 +11,7 @@ export default function BuyProduct({ product }) {
 
   const buyProduct = async () => {
     const res = await fetch(
-      " https://farm2market-1kji.onrender.com/api/payment/create-order",
+      "https://farm2market-1kji.onrender.com/api/payment/create-order",
       {
         method: "POST",
         headers: {
@@ -35,7 +35,7 @@ export default function BuyProduct({ product }) {
 
   const confirmPayment = async () => {
     await fetch(
-      " https://farm2market-1kji.onrender.com/api/payment/confirm-payment",
+      "https://farm2market-1kji.onrender.com/api/payment/confirm-payment",
       {
         method: "POST",
         headers: {
