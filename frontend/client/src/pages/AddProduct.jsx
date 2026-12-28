@@ -1,103 +1,88 @@
 import { useState } from "react";
 import axios from "axios";
 
-function AddProduct(){
+function AddProduct() {
+  const [name, setName] = useState("");
+  const [price, setPrice] = useState("");
+  const [quantity, setQuantity] = useState("");
+  const [quote, setQuote] = useState("");
+  const [images, setImages] = useState([]);
+  const [videos, setVideos] = useState([]);
 
-const [name,setName]=useState("");
-const [price,setPrice]=useState("");
-const [quantity,setQuantity]=useState("");
-const [quote,setQuote]=useState("");
-const [images,setImages]=useState([]);
-const [videos,setVideos]=useState([]);
+  const submitProduct = async () => {
+    const formData = new FormData();
 
-const submitProduct = async()=>{
+    formData.append("name", name);
+    formData.append("price", price);
+    formData.append("quantity", quantity);
+    formData.append("quote", quote);
 
-const formData = new FormData();
+    for (let i = 0; i < images.length; i++) {
+      formData.append("images", images[i]);
+    }
 
-formData.append("name",name);
-formData.append("price",price);
-formData.append("quantity",quantity);
-formData.append("quote",quote);
+    for (let i = 0; i < videos.length; i++) {
+      formData.append("videos", videos[i]);
+    }
 
-for(let i=0;i<images.length;i++){
-formData.append("images",images[i]);
-}
+    await axios.post(
+      " https://farm2market-1kji.onrender.com/api/products/add",
+      formData,
+    );
 
-for(let i=0;i<videos.length;i++){
-formData.append("videos",videos[i]);
-}
+    alert("Product Added");
+  };
 
-await axios.post(
-"http://localhost:5000/api/products/add",
-formData
-);
+  return (
+    <div style={{ padding: "20px" }}>
+      <h2>Add Product</h2>
 
-alert("Product Added");
+      <input
+        placeholder="Product Name"
+        onChange={(e) => setName(e.target.value)}
+      />
 
-};
+      <br />
+      <br />
 
-return(
+      <input placeholder="Price" onChange={(e) => setPrice(e.target.value)} />
 
-<div style={{padding:"20px"}}>
+      <br />
+      <br />
 
-<h2>Add Product</h2>
+      <input
+        placeholder="Quantity"
+        onChange={(e) => setQuantity(e.target.value)}
+      />
 
-<input
-placeholder="Product Name"
-onChange={(e)=>setName(e.target.value)}
-/>
+      <br />
+      <br />
 
-<br/><br/>
+      <input
+        placeholder="Farmer Quote"
+        onChange={(e) => setQuote(e.target.value)}
+      />
 
-<input
-placeholder="Price"
-onChange={(e)=>setPrice(e.target.value)}
-/>
+      <br />
+      <br />
 
-<br/><br/>
+      <label>Images</label>
 
-<input
-placeholder="Quantity"
-onChange={(e)=>setQuantity(e.target.value)}
-/>
+      <input type="file" multiple onChange={(e) => setImages(e.target.files)} />
 
-<br/><br/>
+      <br />
+      <br />
 
-<input
-placeholder="Farmer Quote"
-onChange={(e)=>setQuote(e.target.value)}
-/>
+      <label>Videos</label>
 
-<br/><br/>
+      <input type="file" multiple onChange={(e) => setVideos(e.target.files)} />
 
-<label>Images</label>
+      <br />
+      <br />
 
-<input
-type="file"
-multiple
-onChange={(e)=>setImages(e.target.files)}
-/>
-
-<br/><br/>
-
-<label>Videos</label>
-
-<input
-type="file"
-multiple
-onChange={(e)=>setVideos(e.target.files)}
-/>
-
-<br/><br/>
-
-<button onClick={submitProduct}>
-Add Product
-</button>
-
-</div>
-
-)
-
+      <button onClick={submitProduct}>Add Product</button>
+    </div>
+  );
 }
 
 export default AddProduct;

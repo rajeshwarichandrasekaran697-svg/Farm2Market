@@ -1,7 +1,6 @@
 import { useState } from "react";
 
 function BuyerPayment({ product }) {
-
   const [loading, setLoading] = useState(false);
 
   const buyer = "8888888888"; // logged user phone
@@ -14,7 +13,7 @@ function BuyerPayment({ product }) {
 
       // 1️⃣ create backend order
       const res = await fetch(
-        "http://localhost:5000/api/payment/create-order",
+        " https://farm2market-1kji.onrender.com/api/payment/create-order",
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -22,7 +21,7 @@ function BuyerPayment({ product }) {
             productId: product._id,
             buyer,
           }),
-        }
+        },
       );
 
       const data = await res.json();
@@ -38,10 +37,9 @@ function BuyerPayment({ product }) {
         order_id: data.razorpayOrderId,
 
         handler: async function (response) {
-
           // 2️⃣ verify payment
           await fetch(
-            "http://localhost:5000/api/payment/verify-payment",
+            " https://farm2market-1kji.onrender.com/api/payment/verify-payment",
             {
               method: "POST",
               headers: { "Content-Type": "application/json" },
@@ -51,7 +49,7 @@ function BuyerPayment({ product }) {
                 razorpay_signature: response.razorpay_signature,
                 orderId: data.orderId,
               }),
-            }
+            },
           );
 
           alert("✅ Payment Successful!");
@@ -64,7 +62,6 @@ function BuyerPayment({ product }) {
 
       const rzp = new window.Razorpay(options);
       rzp.open();
-
     } catch (err) {
       console.log(err);
       alert("Payment failed");

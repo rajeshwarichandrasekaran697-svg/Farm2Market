@@ -16,15 +16,14 @@ function Payment() {
 
       // create backend order
       const res = await axios.post(
-        "http://localhost:5000/api/payment/create-order",
+        " https://farm2market-1kji.onrender.com/api/payment/create-order",
         {
           productId,
           buyer,
-        }
+        },
       );
 
-      const { razorpayOrderId, amount, key, orderId } =
-        res.data;
+      const { razorpayOrderId, amount, key, orderId } = res.data;
 
       /* ================= RAZORPAY OPEN ================= */
 
@@ -40,11 +39,11 @@ function Payment() {
         handler: async function (response) {
           // verify payment
           await axios.post(
-            "http://localhost:5000/api/payment/verify-payment",
+            " https://farm2market-1kji.onrender.com/api/payment/verify-payment",
             {
               ...response,
               orderId,
-            }
+            },
           );
 
           // ✅ redirect success page
@@ -58,7 +57,6 @@ function Payment() {
 
       const rzp = new window.Razorpay(options);
       rzp.open();
-
     } catch (err) {
       console.log(err);
       alert("Payment failed");

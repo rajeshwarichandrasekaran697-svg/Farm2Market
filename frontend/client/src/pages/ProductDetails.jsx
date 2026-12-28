@@ -8,24 +8,27 @@ function ProductDetails() {
   const [comment, setComment] = useState("");
 
   useEffect(() => {
-    fetch("http://localhost:5000/api/products")
-      .then(res => res.json())
-      .then(data => {
-        const found = data.find(p => p._id === id);
+    fetch(" https://farm2market-1kji.onrender.com/api/products")
+      .then((res) => res.json())
+      .then((data) => {
+        const found = data.find((p) => p._id === id);
         setProduct(found);
       });
   }, [id]);
 
   const submitReview = async () => {
-    await fetch(`http://localhost:5000/api/products/${id}/review`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        user: "studentUser",
-        rating,
-        comment
-      })
-    });
+    await fetch(
+      ` https://farm2market-1kji.onrender.com/api/products/${id}/review`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          user: "studentUser",
+          rating,
+          comment,
+        }),
+      },
+    );
 
     alert("Review Added ✅");
     window.location.reload();
@@ -41,7 +44,7 @@ function ProductDetails() {
 
       {product.image && (
         <img
-          src={`http://localhost:5000/uploads/${product.image}`}
+          src={` https://farm2market-1kji.onrender.com/uploads/${product.image}`}
           width="300"
           alt=""
         />
@@ -50,7 +53,7 @@ function ProductDetails() {
       {product.video && (
         <video width="300" controls>
           <source
-            src={`http://localhost:5000/uploads/${product.video}`}
+            src={` https://farm2market-1kji.onrender.com/uploads/${product.video}`}
           />
         </video>
       )}
@@ -59,7 +62,9 @@ function ProductDetails() {
 
       {product.reviews.map((r, i) => (
         <div key={i}>
-          <p><b>{r.user}</b></p>
+          <p>
+            <b>{r.user}</b>
+          </p>
           <p>⭐ {r.rating}</p>
           <p>{r.comment}</p>
           <hr />
@@ -73,13 +78,15 @@ function ProductDetails() {
         placeholder="Rating (1-5)"
         onChange={(e) => setRating(e.target.value)}
       />
-      <br /><br />
+      <br />
+      <br />
 
       <textarea
         placeholder="Comment"
         onChange={(e) => setComment(e.target.value)}
       />
-      <br /><br />
+      <br />
+      <br />
 
       <button onClick={submitReview}>Submit</button>
     </div>

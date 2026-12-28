@@ -27,7 +27,7 @@ function Login() {
 
     try {
       const res = await fetch(
-        "http://localhost:5000/api/auth/send-otp",
+        " https://farm2market-1kji.onrender.com/api/auth/send-otp",
         {
           method: "POST",
           headers: {
@@ -38,7 +38,7 @@ function Login() {
             email,
             role,
           }),
-        }
+        },
       );
 
       const data = await res.json();
@@ -82,7 +82,7 @@ function Login() {
 
     try {
       const res = await fetch(
-        "http://localhost:5000/api/auth/verify-otp",
+        " https://farm2market-1kji.onrender.com/api/auth/verify-otp",
         {
           method: "POST",
           headers: {
@@ -93,7 +93,7 @@ function Login() {
             email,
             otp,
           }),
-        }
+        },
       );
 
       const data = await res.json();
@@ -110,15 +110,9 @@ function Login() {
            SAVE LOGIN DATA
         ========================= */
 
-        localStorage.setItem(
-          "user",
-          JSON.stringify(data.user)
-        );
+        localStorage.setItem("user", JSON.stringify(data.user));
 
-        localStorage.setItem(
-          "token",
-          data.token
-        );
+        localStorage.setItem("token", data.token);
 
         alert("Login Successful!");
 
@@ -174,9 +168,7 @@ function Login() {
             transition: "0.3s",
           }}
         >
-          <h2 style={{ marginBottom: 5 }}>
-            Welcome 👋
-          </h2>
+          <h2 style={{ marginBottom: 5 }}>Welcome 👋</h2>
 
           <h1
             style={{
@@ -194,17 +186,11 @@ function Login() {
             onChange={(e) => setRole(e.target.value)}
             style={inputStyle}
           >
-            <option value="buyer">
-              🛒 Buyer
-            </option>
+            <option value="buyer">🛒 Buyer</option>
 
-            <option value="farmer">
-              👨‍🌾 Farmer
-            </option>
+            <option value="farmer">👨‍🌾 Farmer</option>
 
-            <option value="admin">
-              🛠 Admin
-            </option>
+            <option value="admin">🛠 Admin</option>
           </select>
 
           {/* PHONE */}
@@ -276,9 +262,7 @@ function Login() {
                 placeholder="🔐 Enter 6-digit OTP"
                 value={otp}
                 onChange={(e) => {
-                  const value = e.target.value
-                    .replace(/\D/g, "")
-                    .slice(0, 6);
+                  const value = e.target.value.replace(/\D/g, "").slice(0, 6);
 
                   setOtp(value);
                 }}
@@ -299,9 +283,7 @@ function Login() {
                   opacity: loading ? 0.7 : 1,
                 }}
               >
-                {loading
-                  ? "Verifying..."
-                  : "Verify OTP"}
+                {loading ? "Verifying..." : "Verify OTP"}
               </button>
             </>
           )}
@@ -315,8 +297,7 @@ function Login() {
       <div
         style={{
           flex: 1,
-          background:
-            "linear-gradient(to right, #1e7d34, #4caf50)",
+          background: "linear-gradient(to right, #1e7d34, #4caf50)",
           color: "white",
           display: "flex",
           justifyContent: "center",
@@ -326,9 +307,7 @@ function Login() {
           padding: "40px",
         }}
       >
-        <h1 style={{ fontSize: "40px" }}>
-          Farm2Market 🌾
-        </h1>
+        <h1 style={{ fontSize: "40px" }}>Farm2Market 🌾</h1>
 
         <p
           style={{
@@ -337,8 +316,7 @@ function Login() {
             maxWidth: "400px",
           }}
         >
-          Fresh products directly from farmers
-          to your home
+          Fresh products directly from farmers to your home
         </p>
 
         <img
@@ -399,4 +377,3 @@ const btnBlue = {
 };
 
 export default Login;
-

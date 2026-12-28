@@ -4,7 +4,6 @@ import PriceGraph from "../components/PriceGraph";
 import { io } from "socket.io-client";
 
 function FarmerDashboard() {
-
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
   const [kg, setKg] = useState("");
@@ -16,8 +15,7 @@ function FarmerDashboard() {
   const [orders, setOrders] = useState([]); // ✅ IMPORTANT
 
   useEffect(() => {
-
-    const socket = io("http://localhost:5000");
+    const socket = io(" https://farm2market-1kji.onrender.com");
 
     loadProducts();
     loadOrders(); // ✅ LOAD ORDERS
@@ -26,7 +24,7 @@ function FarmerDashboard() {
     socket.on("productUpdated", loadProducts);
 
     socket.on("productDeleted", (id) => {
-      setProducts(prev => prev.filter(p => p._id !== id));
+      setProducts((prev) => prev.filter((p) => p._id !== id));
     });
 
     /* 🔥 ORDER LIVE UPDATE */
@@ -38,13 +36,14 @@ function FarmerDashboard() {
     return () => {
       socket.disconnect();
     };
-
   }, []);
 
   /* ================= LOAD PRODUCTS ================= */
   const loadProducts = async () => {
     try {
-      const res = await fetch("http://localhost:5000/api/products");
+      const res = await fetch(
+        " https://farm2market-1kji.onrender.com/api/products",
+      );
       const data = await res.json();
       setProducts(data);
     } catch (err) {
@@ -55,7 +54,9 @@ function FarmerDashboard() {
   /* ================= LOAD ORDERS ================= */
   const loadOrders = async () => {
     try {
-      const res = await fetch("http://localhost:5000/api/orders/all");
+      const res = await fetch(
+        " https://farm2market-1kji.onrender.com/api/orders/all",
+      );
       const data = await res.json();
       setOrders(Array.isArray(data) ? data : []);
     } catch (err) {
@@ -67,15 +68,15 @@ function FarmerDashboard() {
   const getChartData = () => {
     const map = {};
 
-    orders.forEach(o => {
+    orders.forEach((o) => {
       const date = new Date(o.createdAt).toLocaleDateString("en-IN");
 
-      map[date] = (map[date] || 0) + ((o.price || 0) * (o.quantity || 0));
+      map[date] = (map[date] || 0) + (o.price || 0) * (o.quantity || 0);
     });
 
-    return Object.keys(map).map(d => ({
+    return Object.keys(map).map((d) => ({
       date: d,
-      revenue: map[d]
+      revenue: map[d],
     }));
   };
 
@@ -97,9 +98,9 @@ function FarmerDashboard() {
       if (image) formData.append("images", image);
       if (video) formData.append("videos", video);
 
-      await fetch("http://localhost:5000/api/products/add", {
+      await fetch(" https://farm2market-1kji.onrender.com/api/products/add", {
         method: "POST",
-        body: formData
+        body: formData,
       });
 
       alert("✅ Uploaded");
@@ -110,7 +111,6 @@ function FarmerDashboard() {
       setCaption("");
 
       loadProducts();
-
     } catch (err) {
       alert("❌ Upload failed");
     }
@@ -124,20 +124,22 @@ function FarmerDashboard() {
 
       if (!newPrice || !newQty) return;
 
-      await fetch(`http://localhost:5000/api/products/update/${id}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json"
+      await fetch(
+        ` https://farm2market-1kji.onrender.com/api/products/update/${id}`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            price: Number(newPrice),
+            quantity: Number(newQty),
+          }),
         },
-        body: JSON.stringify({
-          price: Number(newPrice),
-          quantity: Number(newQty)
-        })
-      });
+      );
 
       alert("✅ Updated");
       loadProducts();
-
     } catch (err) {
       alert("❌ Update failed");
     }
@@ -146,13 +148,15 @@ function FarmerDashboard() {
   /* ================= DELETE ================= */
   const deleteProduct = async (id) => {
     try {
-      await fetch(`http://localhost:5000/api/products/delete/${id}`, {
-        method: "DELETE"
-      });
+      await fetch(
+        ` https://farm2market-1kji.onrender.com/api/products/delete/${id}`,
+        {
+          method: "DELETE",
+        },
+      );
 
       alert("🗑 Deleted");
       loadProducts();
-
     } catch (err) {
       alert("❌ Delete failed");
     }
@@ -160,20 +164,37 @@ function FarmerDashboard() {
 
   return (
     <div style={{ padding: 30, background: "#f4f6f8", minHeight: "100vh" }}>
-
       <h1>🌾 Farmer Dashboard</h1>
 
       {/* 📊 GRAPH */}
       <PriceGraph data={getChartData()} />
 
       {/* INPUTS */}
-      <input placeholder="Name" value={name} onChange={e => setName(e.target.value)} />
-      <input type="number" placeholder="Price" value={price} onChange={e => setPrice(e.target.value)} />
-      <input type="number" placeholder="Qty" value={kg} onChange={e => setKg(e.target.value)} />
-      <input placeholder="Caption" value={caption} onChange={e => setCaption(e.target.value)} />
+      <input
+        placeholder="Name"
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+      />
+      <input
+        type="number"
+        placeholder="Price"
+        value={price}
+        onChange={(e) => setPrice(e.target.value)}
+      />
+      <input
+        type="number"
+        placeholder="Qty"
+        value={kg}
+        onChange={(e) => setKg(e.target.value)}
+      />
+      <input
+        placeholder="Caption"
+        value={caption}
+        onChange={(e) => setCaption(e.target.value)}
+      />
 
-      <input type="file" onChange={e => setImage(e.target.files[0])} />
-      <input type="file" onChange={e => setVideo(e.target.files[0])} />
+      <input type="file" onChange={(e) => setImage(e.target.files[0])} />
+      <input type="file" onChange={(e) => setVideo(e.target.files[0])} />
 
       <button onClick={uploadProduct}>Upload</button>
 
@@ -183,9 +204,11 @@ function FarmerDashboard() {
       {products.length === 0 ? (
         <p>No products yet 😐</p>
       ) : (
-        products.map(p => (
+        products.map((p) => (
           <div key={p._id} style={card}>
-            <p><b>{p.name}</b></p>
+            <p>
+              <b>{p.name}</b>
+            </p>
             <p>₹{p.price}</p>
 
             <p style={{ color: p.quantity === 0 ? "red" : "green" }}>
@@ -199,7 +222,6 @@ function FarmerDashboard() {
       )}
 
       <ChatBox />
-
     </div>
   );
 }
@@ -208,7 +230,7 @@ const card = {
   background: "#fff",
   padding: 15,
   marginTop: 10,
-  borderRadius: 10
+  borderRadius: 10,
 };
 
 export default FarmerDashboard;

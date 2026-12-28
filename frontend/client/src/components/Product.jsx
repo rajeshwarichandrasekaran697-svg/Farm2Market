@@ -9,18 +9,20 @@ const Products = ({ userPhone, userRole }) => {
   }, []);
 
   const fetchProducts = async () => {
-    const res = await fetch("http://localhost:5000/api/products");
+    const res = await fetch(
+      " https://farm2market-1kji.onrender.com/api/products",
+    );
     setProducts(await res.json());
   };
 
   const handleGenerateQr = async (productId) => {
     const res = await fetch(
-      "http://localhost:5000/api/products/generate-qr",
+      " https://farm2market-1kji.onrender.com/api/products/generate-qr",
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ productId }),
-      }
+      },
     );
     setQrData(await res.json());
   };
@@ -35,23 +37,21 @@ const Products = ({ userPhone, userRole }) => {
           {/* ✅ FIXED IMAGE */}
           {p.images?.length > 0 && (
             <img
-              src={`http://localhost:5000/uploads/${p.images[0]}`}
+              src={` https://farm2market-1kji.onrender.com/uploads/${p.images[0]}`}
               width="200"
             />
           )}
 
           {p.video && (
             <video
-              src={`http://localhost:5000/uploads/${p.video}`}
+              src={` https://farm2market-1kji.onrender.com/uploads/${p.video}`}
               width="300"
               controls
             />
           )}
 
           {userRole === "buyer" && (
-            <button onClick={() => handleGenerateQr(p._id)}>
-              Pay Now
-            </button>
+            <button onClick={() => handleGenerateQr(p._id)}>Pay Now</button>
           )}
 
           {qrData && (
