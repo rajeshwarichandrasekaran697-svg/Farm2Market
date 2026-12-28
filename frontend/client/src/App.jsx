@@ -11,14 +11,13 @@ import AddProduct from "./pages/AddProduct";
 import ChatBox from "./components/ChatBox";
 import OrderDetails from "./pages/OrderDetails";
 import TrackOrder from "./pages/TrackOrder";
-import VerifyOtp from "./pages/VerifyOTP";
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Login />} />
-        <Route path="/verify-otp" element={<VerifyOtp />} />
+        <Route path="/verify-otp" element={<VerifyOTP />} />
         <Route path="/buyer-dashboard" element={<BuyerDashboard />} />
         <Route path="/farmer-dashboard" element={<FarmerDashboard />} />
         <Route path="/admin-dashboard" element={<AdminDashboard />} />
