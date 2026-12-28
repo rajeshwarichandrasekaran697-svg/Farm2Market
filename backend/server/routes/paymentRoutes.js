@@ -20,7 +20,6 @@ const razorpay = new Razorpay({
 
 router.post("/create-order", async (req, res) => {
   try {
-
     const { productId, buyer } = req.body;
 
     const product = await Product.findById(productId);
@@ -55,9 +54,8 @@ router.post("/create-order", async (req, res) => {
       razorpayOrderId: razorpayOrder.id,
       amount: razorpayOrder.amount,
       key: RAZORPAY_KEY_ID,
-      productName: product.name
+      productName: product.name,
     });
-
   } catch (err) {
     console.log(err);
     res.status(500).json({ message: "Order creation failed" });
@@ -75,8 +73,7 @@ router.post("/verify-payment", async (req, res) => {
       orderId,
     } = req.body;
 
-    const body =
-      razorpay_order_id + "|" + razorpay_payment_id;
+    const body = razorpay_order_id + "|" + razorpay_payment_id;
 
     const expectedSignature = crypto
       .createHmac("sha256", RAZORPAY_SECRET)
@@ -89,8 +86,7 @@ router.post("/verify-payment", async (req, res) => {
 
     const order = await Order.findById(orderId);
 
-    if (!order)
-      return res.status(404).json({ message: "Order not found" });
+    if (!order) return res.status(404).json({ message: "Order not found" });
 
     if (order.paymentStatus === "paid") {
       return res.json({ success: true });
@@ -122,7 +118,6 @@ Status: Paid ✅
 `);
 
     res.json({ success: true });
-
   } catch (err) {
     console.log(err);
     res.status(500).json({ message: "Verification failed" });

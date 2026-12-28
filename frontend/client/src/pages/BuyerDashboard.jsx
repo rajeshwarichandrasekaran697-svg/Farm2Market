@@ -343,21 +343,48 @@ function BuyerDashboard() {
             {showPayment && (
               <div style={{ marginTop: 10 }}>
                 <label>
-                  <input type="radio" onChange={() => setMethod("cash")} /> Cash
-                </label>
-                <br />
-                <label>
-                  <input type="radio" onChange={() => setMethod("card")} /> Card
-                </label>
-                <br />
-                <label>
-                  <input type="radio" onChange={() => setMethod("upi")} /> UPI
-                </label>
-                <br />
-                <label>
-                  <input type="radio" onChange={() => setMethod("qr")} /> QR
+                  <input
+                    type="radio"
+                    name="paymentMethod"
+                    value="cash"
+                    checked={method === "cash"}
+                    onChange={() => setMethod("cash")}
+                  />
+                  Cash
                 </label>
 
+                <label>
+                  <input
+                    type="radio"
+                    name="paymentMethod"
+                    value="card"
+                    checked={method === "card"}
+                    onChange={() => setMethod("card")}
+                  />
+                  Card
+                </label>
+
+                <label>
+                  <input
+                    type="radio"
+                    name="paymentMethod"
+                    value="upi"
+                    checked={method === "upi"}
+                    onChange={() => setMethod("upi")}
+                  />
+                  UPI
+                </label>
+
+                <label>
+                  <input
+                    type="radio"
+                    name="paymentMethod"
+                    value="qr"
+                    checked={method === "qr"}
+                    onChange={() => setMethod("qr")}
+                  />
+                  QR
+                </label>
                 {method === "cash" && (
                   <button onClick={orderPlaced}>Confirm</button>
                 )}
