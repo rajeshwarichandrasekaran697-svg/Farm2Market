@@ -2,7 +2,19 @@ import React, { useEffect, useState } from "react";
 import ChatBox from "../components/ChatBox";
 import { io } from "socket.io-client";
 
-const socket = io("https://farm2market-1kji.onrender.com");
+const BACKEND_URL = "https://farm2market-1kji.onrender.com";
+
+const socket = io(BACKEND_URL, {
+  transports: ["websocket", "polling"],
+});
+
+const getMediaUrl = (file) => {
+  if (!file) return "";
+
+  if (file.startsWith("http")) return file;
+
+  return `${BACKEND_URL}/uploads/${file.replace(/^\/+/, "")}`;
+};
 
 function BuyerDashboard() {
   const [products, setProducts] = useState([]);
@@ -18,11 +30,10 @@ function BuyerDashboard() {
 
   const [notification, setNotification] = useState("");
 
-  /* ✅ USER */
   const user = JSON.parse(localStorage.getItem("user") || "{}");
   const buyerPhone = user.phone || "0000000000";
 
-  /* ================= LOAD ================= */
+  // ================= LOAD =================
   useEffect(() => {
     loadProducts();
     loadOrders();
@@ -32,73 +43,67 @@ function BuyerDashboard() {
     socket.on("productDeleted", loadProducts);
 
     return () => {
-      socket.off("newProduct");
-      socket.off("productUpdated");
-      socket.off("productDeleted");
+      socket.off("newProduct", loadProducts);
+      socket.off("productUpdated", loadProducts);
+      socket.off("productDeleted", loadProducts);
     };
   }, []);
 
-  /* ================= PRODUCTS ================= */
+  // ================= PRODUCTS =================
   const loadProducts = async () => {
     try {
-      const res = await fetch(
-        "https://farm2market-1kji.onrender.com/api/products",
-      );
+      const res = await fetch(`${BACKEND_URL}/api/products`);
+
+      if (!res.ok) throw new Error("Failed to load products");
+
       const data = await res.json();
       setProducts(Array.isArray(data) ? data : []);
     } catch (err) {
-      console.log(err);
+      console.log("PRODUCT ERROR:", err);
     }
   };
 
-  /* ================= ORDERS (🔥 FIXED) ================= */
+  // ================= ORDERS =================
   const loadOrders = async () => {
     try {
-      // 🔥 REMOVE PHONE FILTER
-      const res = await fetch(
-        "https://farm2market-1kji.onrender.com/api/orders/all",
-      );
+      const res = await fetch(`${BACKEND_URL}/api/orders/all`);
+
+      if (!res.ok) throw new Error("Failed to load orders");
 
       const data = await res.json();
-
-      // 🔥 ALL ORDERS SHOW (old + new)
-      setOrders(data);
+      setOrders(Array.isArray(data) ? data : []);
     } catch (err) {
-      console.log(err);
+      console.log("ORDER LOAD ERROR:", err);
       setOrders([]);
     }
   };
 
-  /* ================= ORDER ================= */
+  // ================= ORDER =================
   const orderPlaced = async () => {
     if (!selectedProduct) return alert("Select product");
     if (!method) return alert("Select payment");
 
     try {
-      const res = await fetch(
-        "https://farm2market-1kji.onrender.com/api/orders/buy",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            productId: selectedProduct._id,
-            quantity: 1,
-            paymentMethod: method,
-            buyerPhone,
-            buyerAddress: "Chennai", // 🔥 TEST
-          }),
+      const res = await fetch(`${BACKEND_URL}/api/orders/buy`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
         },
-      );
-
-      /* 🔥 CHECK RESPONSE */
-      if (!res.ok) {
-        const errData = await res.json();
-        return alert(errData.message || "Order failed");
-      }
+        body: JSON.stringify({
+          productId: selectedProduct._id,
+          quantity: 1,
+          paymentMethod: method,
+          buyerPhone,
+          buyerAddress: "Chennai",
+        }),
+      });
 
       const data = await res.json();
 
-      /* 🔥 SAFE DATE */
+      if (!res.ok) {
+        return alert(data.message || "Order failed");
+      }
+
       const deliveryDate = data.deliveryDate
         ? new Date(data.deliveryDate).toDateString()
         : "Not available";
@@ -111,52 +116,66 @@ function BuyerDashboard() {
 📞 ${buyerPhone}`,
       );
 
-      /* WhatsApp */
       if (data.whatsappURL) {
         window.open(data.whatsappURL, "_blank");
       }
 
       setTimeout(() => setNotification(""), 5000);
 
-      /* RESET */
       setShowPayment(false);
       setMethod("");
       setShowPin(false);
+      setPin("");
+      setSelectedProduct(null);
 
-      /* RELOAD */
       loadProducts();
       loadOrders();
     } catch (err) {
       console.log("ORDER ERROR:", err);
-      alert("⚠️ Something went wrong");
+      alert("Something went wrong");
     }
   };
-  /* ================= PAY ================= */
+
+  // ================= UPI =================
   const payUPI = () => {
-    window.location.href = `upi://pay?pa=test@upi&pn=${selectedProduct.name}&am=${selectedProduct.price}&cu=INR`;
+    if (!selectedProduct) return;
 
-    setTimeout(() => orderPlaced(), 2000);
+    alert(
+      "Demo UPI payment only. Real payment verification is not configured.",
+    );
   };
 
+  // ================= CARD =================
   const cardPay = () => {
-    if (pin.length !== 4) return alert("Enter valid PIN");
-    orderPlaced();
+    if (pin.length !== 4) {
+      return alert("Enter valid PIN");
+    }
+
+    alert(
+      "Demo card payment only. Real card payment verification is not configured.",
+    );
   };
 
-  /* ================= UI ================= */
+  // ================= UI =================
   return (
-    <div style={{ padding: 20, background: "#f4f6f9", minHeight: "100vh" }}>
-      {/* 🔔 Notification */}
+    <div
+      style={{
+        padding: 20,
+        background: "#f4f6f9",
+        minHeight: "100vh",
+      }}
+    >
       {notification && (
         <div
           style={{
             position: "fixed",
             top: 20,
             right: 20,
+            zIndex: 1000,
             background: "#1e7d34",
             color: "#fff",
             padding: "15px 20px",
-            borderRadius: "10px",
+            borderRadius: 10,
             whiteSpace: "pre-line",
             boxShadow: "0 5px 15px rgba(0,0,0,0.3)",
           }}
@@ -181,7 +200,7 @@ function BuyerDashboard() {
         }}
       />
 
-      {/* ================= PRODUCTS ================= */}
+      {/* PRODUCTS */}
       <div
         style={{
           display: "grid",
@@ -201,11 +220,21 @@ function BuyerDashboard() {
                 cursor: "pointer",
                 boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
               }}
-              onClick={() => setSelectedProduct(p)}
+              onClick={() => {
+                setSelectedProduct(p);
+                setMethod("");
+                setShowPayment(false);
+                setShowPin(false);
+              }}
             >
               {p.images?.length > 0 && (
                 <img
-                  src={`https://farm2market-1kji.onrender.com/uploads/${p.images[0]}`}
+                  src={getMediaUrl(p.images[0])}
+                  alt={p.name}
+                  onError={(e) => {
+                    console.log("Product image failed:", e.target.src);
+                    e.target.style.display = "none";
+                  }}
                   style={{
                     width: "100%",
                     height: 150,
@@ -225,7 +254,7 @@ function BuyerDashboard() {
           ))}
       </div>
 
-      {/* ================= ORDERS ================= */}
+      {/* MY ORDERS */}
       <h2 style={{ marginTop: 40 }}>📦 My Orders</h2>
 
       {orders.length === 0 ? (
@@ -245,8 +274,13 @@ function BuyerDashboard() {
             <p>₹{o.price}</p>
             <p>📦 Qty: {o.quantity}</p>
             <p>📞 {o.buyerPhone}</p>
-            <p>📅 {new Date(o.deliveryDate).toDateString()}</p>
-            <p>⏰ {o.deliveryTime}</p>
+            <p>
+              📅{" "}
+              {o.deliveryDate
+                ? new Date(o.deliveryDate).toDateString()
+                : "Not available"}
+            </p>
+            <p>⏰ {o.deliveryTime || "N/A"}</p>
 
             <p
               style={{
@@ -256,7 +290,6 @@ function BuyerDashboard() {
               {o.status}
             </p>
 
-            {/* 🔥 TRACK BUTTON */}
             <button
               style={{
                 marginTop: 10,
@@ -267,7 +300,7 @@ function BuyerDashboard() {
                 borderRadius: 6,
                 cursor: "pointer",
               }}
-              onClick={() => (window.location = `/track/${o._id}`)}
+              onClick={() => (window.location.href = `/track/${o._id}`)}
             >
               📍 Track Order
             </button>
@@ -275,7 +308,7 @@ function BuyerDashboard() {
         ))
       )}
 
-      {/* ================= POPUP ================= */}
+      {/* PRODUCT POPUP */}
       {selectedProduct && (
         <div
           style={{
@@ -288,19 +321,32 @@ function BuyerDashboard() {
             display: "flex",
             justifyContent: "center",
             alignItems: "center",
+            zIndex: 999,
+            padding: 10,
+            boxSizing: "border-box",
           }}
         >
           <div
             style={{
               background: "#fff",
               padding: 20,
-              width: 420,
+              width: "100%",
+              maxWidth: 420,
               maxHeight: "90vh",
               overflowY: "auto",
               borderRadius: 10,
             }}
           >
-            <button onClick={() => setSelectedProduct(null)}>❌</button>
+            <button
+              onClick={() => {
+                setSelectedProduct(null);
+                setShowPayment(false);
+                setMethod("");
+                setShowPin(false);
+              }}
+            >
+              ❌
+            </button>
 
             <h2>{selectedProduct.name}</h2>
             <p>₹{selectedProduct.price}</p>
@@ -310,19 +356,41 @@ function BuyerDashboard() {
               🚚 Fast Delivery <br />⭐ Best Quality
             </p>
 
+            {/* IMAGES */}
             {selectedProduct.images?.map((img, i) => (
               <img
                 key={i}
-                src={`https://farm2market-1kji.onrender.com/uploads/${img}`}
-                style={{ width: "100%", marginTop: 10, borderRadius: 10 }}
+                src={getMediaUrl(img)}
+                alt={selectedProduct.name}
+                onError={(e) => {
+                  console.log("Popup image failed:", e.target.src);
+                  e.target.style.display = "none";
+                }}
+                style={{
+                  width: "100%",
+                  marginTop: 10,
+                  borderRadius: 10,
+                }}
               />
             ))}
 
+            {/* VIDEOS */}
             {selectedProduct.videos?.map((vid, i) => (
-              <video key={i} controls style={{ width: "100%", marginTop: 10 }}>
-                <source
-                  src={`https://farm2market-1kji.onrender.com/uploads/${vid}`}
-                />
+              <video
+                key={i}
+                controls
+                preload="metadata"
+                style={{
+                  width: "100%",
+                  marginTop: 10,
+                  borderRadius: 10,
+                }}
+                onError={(e) => {
+                  console.log("Video failed:", e.target.currentSrc);
+                }}
+              >
+                <source src={getMediaUrl(vid)} />
+                Your browser does not support video.
               </video>
             ))}
 
@@ -333,6 +401,9 @@ function BuyerDashboard() {
                 width: "100%",
                 padding: 10,
                 marginTop: 10,
+                border: "none",
+                borderRadius: 6,
+                cursor: "pointer",
               }}
               disabled={selectedProduct.quantity === 0}
               onClick={() => setShowPayment(true)}
@@ -340,8 +411,11 @@ function BuyerDashboard() {
               Buy Now
             </button>
 
+            {/* PAYMENT */}
             {showPayment && (
               <div style={{ marginTop: 10 }}>
+                <h3>Select Payment Method</h3>
+
                 <label>
                   <input
                     type="radio"
@@ -353,16 +427,23 @@ function BuyerDashboard() {
                   Cash
                 </label>
 
+                <br />
+
                 <label>
                   <input
                     type="radio"
                     name="paymentMethod"
                     value="card"
                     checked={method === "card"}
-                    onChange={() => setMethod("card")}
+                    onChange={() => {
+                      setMethod("card");
+                      setShowPin(false);
+                    }}
                   />
                   Card
                 </label>
+
+                <br />
 
                 <label>
                   <input
@@ -370,10 +451,15 @@ function BuyerDashboard() {
                     name="paymentMethod"
                     value="upi"
                     checked={method === "upi"}
-                    onChange={() => setMethod("upi")}
+                    onChange={() => {
+                      setMethod("upi");
+                      setShowPin(false);
+                    }}
                   />
                   UPI
                 </label>
+
+                <br />
 
                 <label>
                   <input
@@ -381,40 +467,69 @@ function BuyerDashboard() {
                     name="paymentMethod"
                     value="qr"
                     checked={method === "qr"}
-                    onChange={() => setMethod("qr")}
+                    onChange={() => {
+                      setMethod("qr");
+                      setShowPin(false);
+                    }}
                   />
                   QR
                 </label>
+
+                <br />
+
                 {method === "cash" && (
-                  <button onClick={orderPlaced}>Confirm</button>
+                  <button onClick={orderPlaced}>Confirm Order</button>
                 )}
 
-                {method === "upi" && <button onClick={payUPI}>Pay UPI</button>}
+                {method === "upi" && (
+                  <button onClick={payUPI}>Pay UPI (Demo)</button>
+                )}
 
                 {method === "qr" && (
                   <div style={{ textAlign: "center" }}>
                     <img
-                      src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=upi://pay?pa=test@upi&pn=${selectedProduct.name}&am=${selectedProduct.price}&cu=INR`}
+                      src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(
+                        `upi://pay?pa=test@upi&pn=${selectedProduct.name}&am=${selectedProduct.price}&cu=INR`,
+                      )}`}
+                      alt="Demo UPI QR"
+                      style={{ maxWidth: "100%" }}
                     />
-                    <button onClick={orderPlaced}>I Paid</button>
+
+                    <p>Demo QR only – payment is not verified.</p>
+
+                    <button
+                      onClick={() =>
+                        alert("Real QR payment verification is not configured.")
+                      }
+                    >
+                      Demo QR
+                    </button>
                   </div>
                 )}
 
                 {method === "card" && (
                   <div>
-                    <button onClick={() => setShowPin(true)}>Enter PIN</button>
+                    <p>
+                      Demo card option – real card payment is not configured.
+                    </p>
+
+                    <button onClick={() => setShowPin(true)}>
+                      Enter Demo PIN
+                    </button>
                   </div>
                 )}
 
-                {showPin && (
+                {showPin && method === "card" && (
                   <div>
                     <input
                       type="password"
-                      maxLength="4"
+                      placeholder="Enter 4 digit demo PIN"
+                      maxLength={4}
                       value={pin}
                       onChange={(e) => setPin(e.target.value)}
                     />
-                    <button onClick={cardPay}>Pay</button>
+
+                    <button onClick={cardPay}>Demo Pay</button>
                   </div>
                 )}
               </div>
