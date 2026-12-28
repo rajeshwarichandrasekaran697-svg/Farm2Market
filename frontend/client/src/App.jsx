@@ -15,7 +15,6 @@ import TrackOrder from "./pages/TrackOrder";
 function App() {
   return (
     <BrowserRouter>
-
       <Routes>
         <Route path="/" element={<Login />} />
         <Route path="/verify-otp" element={<VerifyOTP />} />
@@ -30,7 +29,6 @@ function App() {
         <Route path="/track/:id" element={<TrackOrder />} />
         <Route path="*" element={<h1>Page Not Found</h1>} />
       </Routes>
-
     </BrowserRouter>
   );
 }
