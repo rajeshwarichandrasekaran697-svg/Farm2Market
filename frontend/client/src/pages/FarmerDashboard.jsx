@@ -15,7 +15,7 @@ function FarmerDashboard() {
   const [orders, setOrders] = useState([]); // ✅ IMPORTANT
 
   useEffect(() => {
-    const socket = io(" https://farm2market-1kji.onrender.com");
+    const socket = io("https://farm2market-1kji.onrender.com");
 
     loadProducts();
     loadOrders(); // ✅ LOAD ORDERS

@@ -35,7 +35,7 @@ app.use(
 app.use(express.json());
 
 /* STATIC FILES */
-app.use("/uploads", express.static("uploads"));
+app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 /* ================= DATABASE ================= */
 mongoose
