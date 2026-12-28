@@ -2,8 +2,8 @@ import { useState, useEffect } from "react";
 import { io } from "socket.io-client";
 
 /* 🔥 FIX: socket outside */
-const socket = io(" https://farm2market-1kji.onrender.com", {
-  transports: ["websocket"],
+const socket = io("https://farm2market-1kji.onrender.com", {
+  transports: ["websocket", "polling"],
 });
 
 function ChatBox() {
