@@ -84,7 +84,7 @@ function FarmerDashboard() {
   const uploadProduct = async () => {
     try {
       if (!name || !price || !kg) {
-        alert("Fill all fields 😑");
+        alert("Fill all fields");
         return;
       }
 
@@ -95,24 +95,43 @@ function FarmerDashboard() {
       formData.append("quantity", Number(kg));
       formData.append("quote", caption);
 
-      if (image) formData.append("images", image);
-      if (video) formData.append("videos", video);
+      if (image) {
+        formData.append("images", image);
+      }
 
-      await fetch("https://farm2market-1kji.onrender.com/api/products/add", {
-        method: "POST",
-        body: formData,
-      });
+      if (video) {
+        formData.append("videos", video);
+      }
 
-      alert("✅ Uploaded");
+      const response = await fetch(
+        "https://farm2market-1kji.onrender.com/api/products/add",
+        {
+          method: "POST",
+          body: formData,
+        },
+      );
+
+      const result = await response.json();
+
+      console.log("UPLOAD RESPONSE:", result);
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.msg || "Upload failed");
+      }
+
+      alert("✅ Product uploaded successfully!");
 
       setName("");
       setPrice("");
       setKg("");
       setCaption("");
+      setImage(null);
+      setVideo(null);
 
-      loadProducts();
+      await loadProducts();
     } catch (err) {
-      alert("❌ Upload failed");
+      console.error("UPLOAD ERROR:", err);
+      alert("❌ Upload failed: " + err.message);
     }
   };
 
