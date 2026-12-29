@@ -4,26 +4,18 @@ const cors = require("cors");
 const http = require("http");
 const { Server } = require("socket.io");
 const path = require("path");
+const axios = require("axios");
+
 require("dotenv").config({
   path: path.resolve(__dirname, ".env"),
 });
+
 console.log("Mongo URL loaded:", !!process.env.MONGO_URL);
-const axios = require("axios");
 
-/* ROUTES */
-const authRoutes = require("./routes/authRoutes");
-const productRoutes = require("./routes/productRoutes");
-const orderRoutes = require("./routes/orderRoutes");
-const paymentRoutes = require("./routes/paymentRoutes");
-const adminRoutes = require("./routes/adminRoutes");
-
-/* MODELS */
-const Chat = require("./models/Chat");
-const Order = require("./models/Order"); // 🔥 IMPORTANT
-
+// ================= APP =================
 const app = express();
 
-/* ✅ CORS */
+// ================= MIDDLEWARE =================
 app.use(
   cors({
     origin: "*",
@@ -34,16 +26,31 @@ app.use(
 
 app.use(express.json());
 
-/* STATIC FILES */
-app.use("/uploads", express.static(path.join(__dirname, "uploads")));
+// ================= STATIC FILES =================
+const uploadDir = path.join(__dirname, "uploads");
 
-/* ================= DATABASE ================= */
+app.use("/uploads", express.static(uploadDir));
+
+console.log("Upload directory:", uploadDir);
+
+// ================= ROUTES =================
+const authRoutes = require("./routes/authRoutes");
+const productRoutes = require("./routes/productRoutes");
+const orderRoutes = require("./routes/orderRoutes");
+const paymentRoutes = require("./routes/paymentRoutes");
+const adminRoutes = require("./routes/adminRoutes");
+
+// ================= MODELS =================
+const Chat = require("./models/Chat");
+const Order = require("./models/Order");
+
+// ================= DATABASE =================
 mongoose
   .connect(process.env.MONGO_URL)
   .then(() => console.log("✅ MongoDB Connected"))
   .catch((err) => console.log("❌ MongoDB ERROR:", err));
 
-/* ================= SOCKET ================= */
+// ================= SOCKET =================
 const server = http.createServer(app);
 
 const io = new Server(server, {
@@ -52,25 +59,28 @@ const io = new Server(server, {
   },
 });
 
-/* SHARE SOCKET */
+// Share socket with routes
 app.use((req, res, next) => {
   req.io = io;
   next();
 });
 
-/* ================= ROUTES ================= */
+// ================= API ROUTES =================
 app.use("/api/auth", authRoutes);
 app.use("/api/products", productRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/payment", paymentRoutes);
 app.use("/api/admin", adminRoutes);
+
+// ================= ROOT =================
 app.get("/", (req, res) => {
   res.json({
     success: true,
-    message: "Backend Running",
+    message: "Farm2Market Backend Running 🚀",
   });
 });
-/* ================= AI CHAT ================= */
+
+// ================= AI CHAT =================
 const getAIReply = async (message) => {
   try {
     const res = await axios({
@@ -87,22 +97,22 @@ const getAIReply = async (message) => {
     return res.data.response || "🤖 No response";
   } catch (err) {
     console.log("⚠️ OLLAMA ERROR:", err.message);
-    return "⚡ " + message;
+    return "Sorry, AI assistant is temporarily unavailable.";
   }
 };
 
-/* ================= SOCKET CHAT ================= */
+// ================= SOCKET CHAT =================
 io.on("connection", (socket) => {
   console.log("🟢 User connected");
 
   socket.on("sendMessage", async (data) => {
     const { message, sender } = data;
+
     if (!message) return;
 
     try {
-      // 👨‍🌾 FARMER STYLE AI
       const farmerPrompt = `
-You are a friendly Indian farmer 👨‍🌾.
+You are a friendly Indian farmer.
 Talk simple and natural.
 
 Customer: ${message}
@@ -130,14 +140,18 @@ Customer: ${message}
   });
 });
 
-/* ================= AUTO ORDER STATUS ================= */
+// ================= AUTO ORDER STATUS =================
 setInterval(async () => {
   try {
     const orders = await Order.find();
     const now = new Date();
 
     for (let order of orders) {
-      if (order.status !== "Delivered" && new Date(order.deliveryDate) <= now) {
+      if (
+        order.status !== "Delivered" &&
+        order.deliveryDate &&
+        new Date(order.deliveryDate) <= now
+      ) {
         order.status = "Delivered";
         await order.save();
 
@@ -147,11 +161,11 @@ setInterval(async () => {
   } catch (err) {
     console.log("❌ AUTO STATUS ERROR:", err.message);
   }
-}, 60000); // every 1 min
+}, 60000);
 
-/* ================= START SERVER ================= */
+// ================= START SERVER =================
 const PORT = process.env.PORT || 5000;
 
 server.listen(PORT, () => {
-  console.log(`🚀 Server running on http://localhost:${PORT}`);
+  console.log(`🚀 Server running on port ${PORT}`);
 });
