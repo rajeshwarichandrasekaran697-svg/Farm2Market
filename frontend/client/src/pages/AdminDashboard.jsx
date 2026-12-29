@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { io } from "socket.io-client";
-import ChatBox from "../components/ChatBox"; // 🔥 chatbot added
+import ChatBox from "../components/ChatBox";
+import LogoutButton from "../components/LogoutButton";
+
 import {
   LineChart,
   Line,
@@ -25,6 +27,7 @@ function AdminDashboard() {
     socket.on("orderNotification", () => {
       setPopup("🛒 New Order Received!");
       loadOrders();
+
       setTimeout(() => setPopup(""), 3000);
     });
 
@@ -42,6 +45,7 @@ function AdminDashboard() {
       const res = await fetch(
         "https://farm2market-1kji.onrender.com/api/orders/all",
       );
+
       const data = await res.json();
       setOrders(Array.isArray(data) ? data : []);
     } catch (err) {
@@ -51,21 +55,31 @@ function AdminDashboard() {
 
   /* UPDATE */
   const updateStatus = async (id) => {
-    await fetch(
-      `https://farm2market-1kji.onrender.com/api/orders/status/${id}`,
-      {
-        method: "POST",
-      },
-    );
+    try {
+      const res = await fetch(
+        `https://farm2market-1kji.onrender.com/api/orders/status/${id}`,
+        {
+          method: "POST",
+        },
+      );
+
+      if (!res.ok) {
+        throw new Error("Status update failed");
+      }
+
+      await loadOrders();
+    } catch (err) {
+      alert("Unable to update order status");
+      console.log(err);
+    }
   };
 
-  /* 🔥 START TRACKING */
+  /* START TRACKING */
   const startTracking = (orderId) => {
     if (!navigator.geolocation) {
       return alert("GPS not supported");
     }
 
-    // stop old tracking
     if (trackingId) {
       navigator.geolocation.clearWatch(trackingId);
     }
@@ -80,7 +94,9 @@ function AdminDashboard() {
             `https://farm2market-1kji.onrender.com/api/orders/location/${orderId}`,
             {
               method: "POST",
-              headers: { "Content-Type": "application/json" },
+              headers: {
+                "Content-Type": "application/json",
+              },
               body: JSON.stringify({ lat, lng }),
             },
           );
@@ -95,7 +111,7 @@ function AdminDashboard() {
     setTrackingId(id);
   };
 
-  /* 🔥 STOP TRACKING */
+  /* STOP TRACKING */
   const stopTracking = () => {
     if (trackingId) {
       navigator.geolocation.clearWatch(trackingId);
@@ -104,19 +120,29 @@ function AdminDashboard() {
     }
   };
 
+  /* STOP TRACKING ON UNMOUNT */
+  useEffect(() => {
+    return () => {
+      if (trackingId !== null) {
+        navigator.geolocation.clearWatch(trackingId);
+      }
+    };
+  }, [trackingId]);
+
   /* REVENUE */
   const revenue = orders.reduce(
     (a, b) => a + (b.price || 0) * (b.quantity || 0),
     0,
   );
 
-  /* 📊 CHART DATA */
+  /* CHART DATA */
   const getChartData = () => {
     const map = {};
 
     orders.forEach((o) => {
       const date = new Date(o.createdAt).toLocaleDateString("en-IN");
-      map[date] = (map[date] || 0) + o.price * o.quantity;
+
+      map[date] = (map[date] || 0) + (o.price || 0) * (o.quantity || 0);
     });
 
     return Object.keys(map).map((d) => ({
@@ -125,13 +151,20 @@ function AdminDashboard() {
     }));
   };
 
-  /* 📦 PROGRESS */
+  /* PROGRESS */
   const steps = ["Order Placed", "Shipped", "Out for Delivery", "Delivered"];
+
   const getStep = (status) => steps.indexOf(status);
 
   return (
-    <div style={{ padding: 20, background: "#f4f6f8", minHeight: "100vh" }}>
-      {/* 🔔 POPUP */}
+    <div
+      style={{
+        padding: 20,
+        background: "#f4f6f8",
+        minHeight: "100vh",
+      }}
+    >
+      {/* NOTIFICATION */}
       {popup && (
         <div
           style={{
@@ -142,18 +175,32 @@ function AdminDashboard() {
             color: "#fff",
             padding: "15px",
             borderRadius: 10,
+            zIndex: 1000,
           }}
         >
           {popup}
         </div>
       )}
 
-      <h1>🧑‍💼 Admin Dashboard</h1>
+      {/* HEADER */}
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: 10,
+          marginBottom: 20,
+        }}
+      >
+        <h1>🧑‍💼 Admin Dashboard</h1>
+        <LogoutButton />
+      </div>
 
       <h3>Total Orders: {orders.length}</h3>
       <h3>Revenue: ₹{revenue}</h3>
 
-      {/* 📊 CHART */}
+      {/* CHART */}
       <h2>📊 Daily Revenue</h2>
 
       <div
@@ -166,6 +213,7 @@ function AdminDashboard() {
           padding: 20,
           borderRadius: 12,
           boxShadow: "0 2px 10px rgba(0,0,0,0.1)",
+          boxSizing: "border-box",
         }}
       >
         <ResponsiveContainer width="100%" height="100%">
@@ -174,6 +222,7 @@ function AdminDashboard() {
             <XAxis dataKey="date" />
             <YAxis />
             <Tooltip />
+
             <Line
               type="monotone"
               dataKey="revenue"
@@ -184,6 +233,7 @@ function AdminDashboard() {
         </ResponsiveContainer>
       </div>
 
+      {/* ORDERS */}
       <h2>📦 Orders</h2>
 
       {orders.length === 0 ? (
@@ -203,22 +253,42 @@ function AdminDashboard() {
               }}
             >
               <h3>{o.productName}</h3>
+
               <p>₹{o.price}</p>
               <p>Qty: {o.quantity}</p>
               <p>📞 {o.buyerPhone}</p>
-              <p>{new Date(o.deliveryDate).toDateString()}</p>
-              <p>{o.deliveryTime}</p>
+
+              <p>
+                {o.deliveryDate
+                  ? new Date(o.deliveryDate).toDateString()
+                  : "Delivery date unavailable"}
+              </p>
+
+              <p>{o.deliveryTime || "N/A"}</p>
 
               <p
-                style={{ color: o.status === "Delivered" ? "green" : "orange" }}
+                style={{
+                  color: o.status === "Delivered" ? "green" : "orange",
+                }}
               >
                 {o.status}
               </p>
 
-              {/* 📦 PROGRESS */}
-              <div style={{ display: "flex", marginTop: 10 }}>
+              {/* PROGRESS */}
+              <div
+                style={{
+                  display: "flex",
+                  marginTop: 10,
+                }}
+              >
                 {steps.map((s, i) => (
-                  <div key={i} style={{ flex: 1, textAlign: "center" }}>
+                  <div
+                    key={i}
+                    style={{
+                      flex: 1,
+                      textAlign: "center",
+                    }}
+                  >
                     <div
                       style={{
                         width: 20,
@@ -228,6 +298,7 @@ function AdminDashboard() {
                         margin: "auto",
                       }}
                     />
+
                     <p style={{ fontSize: 12 }}>{s}</p>
                   </div>
                 ))}
@@ -243,7 +314,11 @@ function AdminDashboard() {
               <button
                 onClick={() => {
                   const msg = `Order Delivered: ${o.productName}`;
-                  window.open(`https://wa.me/91${o.buyerPhone}?text=${msg}`);
+
+                  window.open(
+                    `https://wa.me/91${o.buyerPhone}?text=${encodeURIComponent(msg)}`,
+                    "_blank",
+                  );
                 }}
               >
                 📲 WhatsApp
@@ -263,7 +338,7 @@ function AdminDashboard() {
                 🚚 Track
               </button>
 
-              {/* 🔥 TRACKING */}
+              {/* TRACKING */}
               {o.status !== "Delivered" && (
                 <>
                   <button
@@ -301,7 +376,7 @@ function AdminDashboard() {
         })
       )}
 
-      {/* 🔥 CHATBOT */}
+      {/* CHATBOT */}
       <ChatBox />
     </div>
   );

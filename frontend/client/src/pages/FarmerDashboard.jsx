@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import ChatBox from "../components/ChatBox";
 import PriceGraph from "../components/PriceGraph";
 import { io } from "socket.io-client";
+import LogoutButton from "../components/LogoutButton";
 
 function FarmerDashboard() {
   const [name, setName] = useState("");
@@ -12,13 +13,13 @@ function FarmerDashboard() {
   const [video, setVideo] = useState(null);
 
   const [products, setProducts] = useState([]);
-  const [orders, setOrders] = useState([]); // ✅ IMPORTANT
+  const [orders, setOrders] = useState([]);
 
   useEffect(() => {
     const socket = io("https://farm2market-1kji.onrender.com");
 
     loadProducts();
-    loadOrders(); // ✅ LOAD ORDERS
+    loadOrders();
 
     socket.on("newProduct", loadProducts);
     socket.on("productUpdated", loadProducts);
@@ -27,7 +28,6 @@ function FarmerDashboard() {
       setProducts((prev) => prev.filter((p) => p._id !== id));
     });
 
-    /* 🔥 ORDER LIVE UPDATE */
     socket.on("newOrder", () => {
       loadOrders();
       alert("📢 New Order Received!");
@@ -44,8 +44,9 @@ function FarmerDashboard() {
       const res = await fetch(
         "https://farm2market-1kji.onrender.com/api/products",
       );
+
       const data = await res.json();
-      setProducts(data);
+      setProducts(Array.isArray(data) ? data : []);
     } catch (err) {
       console.log(err);
     }
@@ -57,6 +58,7 @@ function FarmerDashboard() {
       const res = await fetch(
         "https://farm2market-1kji.onrender.com/api/orders/all",
       );
+
       const data = await res.json();
       setOrders(Array.isArray(data) ? data : []);
     } catch (err) {
@@ -95,13 +97,8 @@ function FarmerDashboard() {
       formData.append("quantity", Number(kg));
       formData.append("quote", caption);
 
-      if (image) {
-        formData.append("images", image);
-      }
-
-      if (video) {
-        formData.append("videos", video);
-      }
+      if (image) formData.append("images", image);
+      if (video) formData.append("videos", video);
 
       const response = await fetch(
         "https://farm2market-1kji.onrender.com/api/products/add",
@@ -143,7 +140,7 @@ function FarmerDashboard() {
 
       if (!newPrice || !newQty) return;
 
-      await fetch(
+      const res = await fetch(
         `https://farm2market-1kji.onrender.com/api/products/update/${id}`,
         {
           method: "PUT",
@@ -157,6 +154,8 @@ function FarmerDashboard() {
         },
       );
 
+      if (!res.ok) throw new Error("Update failed");
+
       alert("✅ Updated");
       loadProducts();
     } catch (err) {
@@ -167,12 +166,14 @@ function FarmerDashboard() {
   /* ================= DELETE ================= */
   const deleteProduct = async (id) => {
     try {
-      await fetch(
+      const res = await fetch(
         `https://farm2market-1kji.onrender.com/api/products/delete/${id}`,
         {
           method: "DELETE",
         },
       );
+
+      if (!res.ok) throw new Error("Delete failed");
 
       alert("🗑 Deleted");
       loadProducts();
@@ -183,9 +184,22 @@ function FarmerDashboard() {
 
   return (
     <div style={{ padding: 30, background: "#f4f6f8", minHeight: "100vh" }}>
-      <h1>🌾 Farmer Dashboard</h1>
+      {/* HEADER */}
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: 10,
+          marginBottom: 20,
+        }}
+      >
+        <h1>🌾 Farmer Dashboard</h1>
+        <LogoutButton />
+      </div>
 
-      {/* 📊 GRAPH */}
+      {/* GRAPH */}
       <PriceGraph data={getChartData()} />
 
       {/* INPUTS */}
@@ -194,26 +208,38 @@ function FarmerDashboard() {
         value={name}
         onChange={(e) => setName(e.target.value)}
       />
+
       <input
         type="number"
         placeholder="Price"
         value={price}
         onChange={(e) => setPrice(e.target.value)}
       />
+
       <input
         type="number"
         placeholder="Qty"
         value={kg}
         onChange={(e) => setKg(e.target.value)}
       />
+
       <input
         placeholder="Caption"
         value={caption}
         onChange={(e) => setCaption(e.target.value)}
       />
 
-      <input type="file" onChange={(e) => setImage(e.target.files[0])} />
-      <input type="file" onChange={(e) => setVideo(e.target.files[0])} />
+      <input
+        type="file"
+        accept="image/*"
+        onChange={(e) => setImage(e.target.files[0])}
+      />
+
+      <input
+        type="file"
+        accept="video/*"
+        onChange={(e) => setVideo(e.target.files[0])}
+      />
 
       <button onClick={uploadProduct}>Upload</button>
 
@@ -235,6 +261,7 @@ function FarmerDashboard() {
             </p>
 
             <button onClick={() => updateProduct(p._id)}>Update</button>
+
             <button onClick={() => deleteProduct(p._id)}>Delete</button>
           </div>
         ))

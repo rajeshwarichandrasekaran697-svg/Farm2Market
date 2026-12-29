@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import ChatBox from "../components/ChatBox";
+import LogoutButton from "../components/LogoutButton";
 import { io } from "socket.io-client";
 
 const BACKEND_URL = "https://farm2market-1kji.onrender.com";
@@ -169,6 +170,151 @@ function BuyerDashboard() {
     );
   };
 
+  // ================= DOWNLOAD BILL =================
+  const downloadBill = (order) => {
+    const billWindow = window.open("", "_blank");
+
+    if (!billWindow) {
+      alert("Please allow pop-ups to download the bill.");
+      return;
+    }
+
+    const escapeHTML = (value) =>
+      String(value ?? "N/A").replace(
+        /[&<>"']/g,
+        (char) =>
+          ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;",
+          })[char],
+      );
+
+    const quantity = Number(order.quantity || 1);
+    const price = Number(order.price || 0);
+    const total = price * quantity;
+
+    const orderDate = order.createdAt
+      ? new Date(order.createdAt).toLocaleDateString()
+      : "N/A";
+
+    billWindow.document.write(`
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <title>Farm2Market Invoice</title>
+
+        <style>
+          body {
+            font-family: Arial, sans-serif;
+            padding: 35px;
+            color: #333;
+          }
+
+          .header {
+            text-align: center;
+            color: #207a36;
+            border-bottom: 2px solid #207a36;
+            padding-bottom: 15px;
+          }
+
+          .details {
+            margin-top: 25px;
+            line-height: 2;
+          }
+
+          table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 25px;
+          }
+
+          th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+          }
+
+          th {
+            background: #eaf5ec;
+          }
+
+          .total {
+            text-align: right;
+            margin-top: 25px;
+            font-size: 20px;
+            color: #207a36;
+          }
+
+          .footer {
+            margin-top: 50px;
+            text-align: center;
+            color: #777;
+          }
+
+          @media print {
+            button {
+              display: none;
+            }
+          }
+        </style>
+      </head>
+
+      <body>
+        <div class="header">
+          <h1>🌾 Farm2Market</h1>
+          <h3>Purchase Invoice</h3>
+        </div>
+
+        <div class="details">
+          <b>Order ID:</b> ${escapeHTML(order._id)}<br/>
+          <b>Buyer Phone:</b> ${escapeHTML(order.buyerPhone)}<br/>
+          <b>Order Date:</b> ${escapeHTML(orderDate)}<br/>
+          <b>Payment Method:</b> ${escapeHTML(order.paymentMethod)}<br/>
+          <b>Order Status:</b> ${escapeHTML(order.status)}
+        </div>
+
+        <table>
+          <tr>
+            <th>Product</th>
+            <th>Quantity</th>
+            <th>Price</th>
+            <th>Total</th>
+          </tr>
+
+          <tr>
+            <td>${escapeHTML(order.productName)}</td>
+            <td>${escapeHTML(quantity)}</td>
+            <td>₹${escapeHTML(price)}</td>
+            <td>₹${total.toFixed(2)}</td>
+          </tr>
+        </table>
+
+        <h2 class="total">
+          Total Amount: ₹${total.toFixed(2)}
+        </h2>
+
+        <div class="footer">
+          <p>Thank you for choosing Farm2Market!</p>
+          <p>
+            This is an order invoice, not a payment confirmation.
+          </p>
+        </div>
+
+        <script>
+          window.onload = function() {
+            window.print();
+          };
+        <\/script>
+      </body>
+      </html>
+    `);
+
+    billWindow.document.close();
+  };
+
   // ================= UI =================
   return (
     <div
@@ -197,8 +343,22 @@ function BuyerDashboard() {
         </div>
       )}
 
-      <h1 style={{ textAlign: "center" }}>🌾 Agri Marketplace</h1>
+      {/* HEADER */}
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: 10,
+          marginBottom: 20,
+        }}
+      >
+        <h1>🌾 Agri Marketplace</h1>
+        <LogoutButton />
+      </div>
 
+      {/* SEARCH */}
       <input
         placeholder="🔍 Search"
         value={search}
@@ -322,6 +482,23 @@ function BuyerDashboard() {
               onClick={() => (window.location.href = `/track/${o._id}`)}
             >
               📍 Track Order
+            </button>
+
+            {/* DOWNLOAD BILL */}
+            <button
+              onClick={() => downloadBill(o)}
+              style={{
+                marginTop: 10,
+                marginLeft: 10,
+                padding: "8px 12px",
+                background: "#1976d2",
+                color: "#fff",
+                border: "none",
+                borderRadius: 6,
+                cursor: "pointer",
+              }}
+            >
+              📄 Download Bill
             </button>
           </div>
         ))
