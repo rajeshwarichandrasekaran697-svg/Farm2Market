@@ -1,8 +1,31 @@
 const express = require("express");
 const router = express.Router();
+const { Readable } = require("stream");
 
 const Product = require("../models/product");
 const upload = require("../middleware/upload");
+const cloudinary = require("../config/cloudinary");
+
+// ================= CLOUDINARY UPLOAD HELPER =================
+const uploadToCloudinary = (file, resourceType, folder) => {
+  return new Promise((resolve, reject) => {
+    const stream = cloudinary.uploader.upload_stream(
+      {
+        resource_type: resourceType,
+        folder: folder,
+      },
+      (error, result) => {
+        if (error) {
+          return reject(error);
+        }
+
+        resolve(result.secure_url);
+      },
+    );
+
+    Readable.from(file.buffer).pipe(stream);
+  });
+};
 
 // ================= GET ALL PRODUCTS =================
 router.get("/", async (req, res) => {
@@ -29,8 +52,6 @@ router.post(
   ]),
   async (req, res) => {
     try {
-      console.log("UPLOADED FILES:", req.files);
-
       const { name, price, quantity, quote } = req.body;
 
       if (!name || price === undefined || quantity === undefined) {
@@ -40,14 +61,37 @@ router.post(
         });
       }
 
-      const images = req.files?.images
-        ? req.files.images.map((file) => file.filename)
-        : [];
+      // Upload images to Cloudinary
+      const images = [];
 
-      const videos = req.files?.videos
-        ? req.files.videos.map((file) => file.filename)
-        : [];
+      if (req.files?.images) {
+        for (const file of req.files.images) {
+          const imageUrl = await uploadToCloudinary(
+            file,
+            "image",
+            "farm2market/images",
+          );
 
+          images.push(imageUrl);
+        }
+      }
+
+      // Upload videos to Cloudinary
+      const videos = [];
+
+      if (req.files?.videos) {
+        for (const file of req.files.videos) {
+          const videoUrl = await uploadToCloudinary(
+            file,
+            "video",
+            "farm2market/videos",
+          );
+
+          videos.push(videoUrl);
+        }
+      }
+
+      // Save product details and Cloudinary URLs
       const product = await Product.create({
         name,
         price: Number(price),
@@ -57,7 +101,6 @@ router.post(
         videos,
       });
 
-      // Notify connected clients
       if (req.io) {
         req.io.emit("newProduct", product);
       }
@@ -68,11 +111,11 @@ router.post(
         product,
       });
     } catch (err) {
-      console.log("ADD PRODUCT ERROR:", err);
+      console.log("CLOUDINARY PRODUCT UPLOAD ERROR:", err);
 
       res.status(500).json({
         success: false,
-        msg: err.message || "Add failed",
+        msg: err.message || "Product upload failed",
       });
     }
   },
