@@ -8,12 +8,25 @@ const socket = io(BACKEND_URL, {
   transports: ["websocket", "polling"],
 });
 
+// ================= MEDIA URL =================
 const getMediaUrl = (file) => {
+  if (!file) return "";
+
+  if (typeof file === "object") {
+    file = file.filename || file.path || file.url;
+  }
+
   if (!file) return "";
 
   if (file.startsWith("http")) return file;
 
-  return `${BACKEND_URL}/uploads/${file.replace(/^\/+/, "")}`;
+  const cleanPath = file.replace(/^\/+/, "");
+
+  if (cleanPath.startsWith("uploads/")) {
+    return `${BACKEND_URL}/${cleanPath}`;
+  }
+
+  return `${BACKEND_URL}/uploads/${cleanPath}`;
 };
 
 function BuyerDashboard() {
@@ -247,7 +260,11 @@ function BuyerDashboard() {
               <h3>{p.name}</h3>
               <p>₹{p.price}</p>
 
-              <p style={{ color: p.quantity === 0 ? "red" : "green" }}>
+              <p
+                style={{
+                  color: p.quantity === 0 ? "red" : "green",
+                }}
+              >
                 {p.quantity === 0 ? "Out of Stock" : `Stock: ${p.quantity}`}
               </p>
             </div>
@@ -274,12 +291,14 @@ function BuyerDashboard() {
             <p>₹{o.price}</p>
             <p>📦 Qty: {o.quantity}</p>
             <p>📞 {o.buyerPhone}</p>
+
             <p>
               📅{" "}
               {o.deliveryDate
                 ? new Date(o.deliveryDate).toDateString()
                 : "Not available"}
             </p>
+
             <p>⏰ {o.deliveryTime || "N/A"}</p>
 
             <p
@@ -389,7 +408,7 @@ function BuyerDashboard() {
                   console.log("Video failed:", e.target.currentSrc);
                 }}
               >
-                <source src={getMediaUrl(vid)} />
+                <source src={getMediaUrl(vid)} type="video/mp4" />
                 Your browser does not support video.
               </video>
             ))}
