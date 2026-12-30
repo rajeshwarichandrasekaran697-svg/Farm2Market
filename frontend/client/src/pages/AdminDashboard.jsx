@@ -42,14 +42,35 @@ function AdminDashboard() {
   /* FETCH */
   const loadOrders = async () => {
     try {
+      const token = localStorage.getItem("token");
+
+      if (!token) {
+        console.log("Admin token not found");
+        return;
+      }
+
       const res = await fetch(
         "https://farm2market-1kji.onrender.com/api/orders/all",
+        {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+        },
       );
 
       const data = await res.json();
+
+      if (!res.ok) {
+        console.log("Orders API Error:", data);
+        return;
+      }
+
       setOrders(Array.isArray(data) ? data : []);
+      console.log("Total orders loaded:", data.length);
     } catch (err) {
-      console.log(err);
+      console.log("LOAD ORDERS ERROR:", err);
     }
   };
 
