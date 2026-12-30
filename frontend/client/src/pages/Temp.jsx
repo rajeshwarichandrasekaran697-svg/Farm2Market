@@ -10,10 +10,12 @@ function Login() {
   const [otp, setOtp] = useState("");
   const [showOtp, setShowOtp] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [notification, setNotification] = useState(null);
 
   const resetOtp = () => {
     setOtp("");
     setShowOtp(false);
+    setNotification(null);
   };
 
   const changeMode = (newMode) => {
@@ -34,12 +36,18 @@ function Login() {
       return;
     }
 
+    if (phone.trim() && phone.trim().length !== 10) {
+      alert("Enter valid 10-digit phone number");
+      return;
+    }
+
     if (mode === "register" && role === "admin") {
       alert("Admin registration is not allowed.");
       return;
     }
 
     setLoading(true);
+    setNotification(null);
 
     try {
       const res = await fetch(`${API}/send-otp`, {
@@ -49,7 +57,7 @@ function Login() {
         },
         body: JSON.stringify({
           phone: phone.trim() || undefined,
-          email: email.trim() || undefined,
+          email: email.trim().toLowerCase() || undefined,
           role,
           mode,
         }),
@@ -64,16 +72,34 @@ function Login() {
         return;
       }
 
-      if (data.otp) {
-        alert("Your OTP: " + data.otp);
-      } else {
-        alert(data.message || "OTP generated. Check backend console.");
-      }
-
       setShowOtp(true);
+
+      if (data.otp) {
+        setNotification({
+          title: "Farm2Market OTP",
+          message: "Your verification code is",
+          otp: String(data.otp),
+          type: "success",
+        });
+      } else {
+        setNotification({
+          title: "OTP Status",
+          message:
+            data.message ||
+            "OTP generated. Check your registered phone or email.",
+          otp: null,
+          type: "success",
+        });
+      }
     } catch (error) {
       console.log("SEND OTP ERROR:", error);
-      alert("Server error. Please try again.");
+
+      setNotification({
+        title: "Error",
+        message: "Server error. Please try again.",
+        otp: null,
+        type: "error",
+      });
     } finally {
       setLoading(false);
     }
@@ -115,7 +141,6 @@ function Login() {
         return;
       }
 
-      // Save login information
       localStorage.setItem("user", JSON.stringify(data.user));
       localStorage.setItem("token", data.token);
 
@@ -145,6 +170,42 @@ function Login() {
   // ================= UI =================
   return (
     <div style={pageStyle}>
+      {/* OTP NOTIFICATION */}
+      {notification && (
+        <div
+          style={{
+            ...notificationStyle,
+            borderLeft:
+              notification.type === "error"
+                ? "5px solid #dc3545"
+                : "5px solid #1e7d34",
+          }}
+        >
+          <div style={notificationHeader}>
+            <span style={{ fontSize: "24px" }}>🔔</span>
+
+            <strong>{notification.title}</strong>
+
+            <button
+              type="button"
+              onClick={() => setNotification(null)}
+              style={closeButton}
+            >
+              ✕
+            </button>
+          </div>
+
+          <p style={{ margin: "12px 0" }}>{notification.message}</p>
+
+          {notification.otp && (
+            <div style={otpDisplayStyle}>{notification.otp}</div>
+          )}
+
+          <small style={{ color: "#777" }}>Farm2Market • Verification</small>
+        </div>
+      )}
+
+      {/* LEFT SIDE */}
       <div style={leftSide}>
         <div style={cardStyle}>
           <h2 style={{ marginBottom: 5 }}>Welcome 👋</h2>
@@ -230,7 +291,7 @@ function Login() {
             style={inputStyle}
           />
 
-          {/* OTP */}
+          {/* SEND OTP */}
           {!showOtp ? (
             <button
               type="button"
@@ -440,6 +501,49 @@ const footerText = {
   fontSize: "13px",
   color: "#666",
   marginTop: "18px",
+};
+
+// ================= NOTIFICATION STYLES =================
+
+const notificationStyle = {
+  position: "fixed",
+  top: "20px",
+  right: "20px",
+  width: "280px",
+  maxWidth: "calc(100vw - 40px)",
+  padding: "18px",
+  background: "#ffffff",
+  color: "#222",
+  borderRadius: "12px",
+  boxShadow: "0 5px 25px rgba(0,0,0,0.25)",
+  zIndex: 9999,
+  borderLeft: "5px solid #1e7d34",
+};
+
+const notificationHeader = {
+  display: "flex",
+  alignItems: "center",
+  gap: "10px",
+};
+
+const closeButton = {
+  marginLeft: "auto",
+  border: "none",
+  background: "transparent",
+  cursor: "pointer",
+  fontSize: "18px",
+};
+
+const otpDisplayStyle = {
+  fontSize: "30px",
+  fontWeight: "bold",
+  letterSpacing: "7px",
+  color: "#1e7d34",
+  textAlign: "center",
+  padding: "12px",
+  background: "#eaf7ed",
+  borderRadius: "8px",
+  margin: "10px 0",
 };
 
 export default Login;
