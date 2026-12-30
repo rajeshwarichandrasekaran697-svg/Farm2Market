@@ -24,26 +24,13 @@ function Login() {
 
   // ================= SEND OTP =================
   const sendOTP = async () => {
-    const cleanPhone = phone.trim();
-    const cleanEmail = email.trim().toLowerCase();
-
-    if (!cleanPhone && !cleanEmail) {
+    if (!phone.trim() && !email.trim()) {
       alert("Enter phone number or email");
       return;
     }
 
-    if (cleanPhone && cleanEmail) {
+    if (phone.trim() && email.trim()) {
       alert("Use only phone OR email");
-      return;
-    }
-
-    if (cleanPhone && !/^[0-9]{10}$/.test(cleanPhone)) {
-      alert("Enter a valid 10-digit phone number");
-      return;
-    }
-
-    if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      alert("Enter a valid email address");
       return;
     }
 
@@ -61,8 +48,8 @@ function Login() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          phone: cleanPhone || undefined,
-          email: cleanEmail || undefined,
+          phone: phone.trim() || undefined,
+          email: email.trim() || undefined,
           role,
           mode,
         }),
@@ -70,15 +57,17 @@ function Login() {
 
       const data = await res.json();
 
+      console.log("OTP RESPONSE:", data);
+
       if (!res.ok) {
-        alert(data.message || "Failed to send OTP");
+        alert(data.message || "Failed to generate OTP");
         return;
       }
 
       if (data.otp) {
-        alert("Testing OTP: " + data.otp);
+        alert("Your OTP: " + data.otp);
       } else {
-        alert(data.message || "OTP sent successfully");
+        alert(data.message || "OTP generated. Check backend console.");
       }
 
       setShowOtp(true);
