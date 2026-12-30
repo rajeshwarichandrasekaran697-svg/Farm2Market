@@ -75,22 +75,32 @@ function AdminDashboard() {
   };
 
   /* UPDATE */
+
   const updateStatus = async (id) => {
     try {
+      const token = localStorage.getItem("token");
+
       const res = await fetch(
         `https://farm2market-1kji.onrender.com/api/orders/status/${id}`,
         {
           method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
         },
       );
 
+      const data = await res.json();
+
       if (!res.ok) {
-        throw new Error("Status update failed");
+        console.log("STATUS UPDATE ERROR:", data);
+        throw new Error(data.message || "Status update failed");
       }
 
       await loadOrders();
     } catch (err) {
-      alert("Unable to update order status");
+      alert(err.message || "Unable to update order status");
       console.log(err);
     }
   };
