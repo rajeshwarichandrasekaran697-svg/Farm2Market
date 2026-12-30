@@ -144,7 +144,7 @@ router.post("/send-otp", async (req, res) => {
       user.roles = existingRoles;
     }
 
-    // Generate OTP
+    // Generate 6-digit OTP
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
 
     user.otp = otp;
@@ -152,14 +152,14 @@ router.post("/send-otp", async (req, res) => {
 
     await user.save();
 
-    // Development testing only
+    // Backend console testing
     console.log("Farm2Market OTP:", otp);
 
+    // Send OTP in response only when debug mode is enabled
     res.json({
       success: true,
       message: "OTP generated successfully.",
-      // Remove this field before production OTP delivery
-      ...(process.env.NODE_ENV !== "production" && { otp }),
+      ...(process.env.OTP_DEBUG === "true" && { otp }),
     });
   } catch (err) {
     console.log("SEND OTP ERROR:", err);
@@ -237,7 +237,7 @@ router.post("/verify-otp", async (req, res) => {
       });
     }
 
-    // Clear OTP
+    // Clear OTP after successful verification
     user.otp = null;
     user.otpExpiry = null;
     user.roles = existingRoles;
