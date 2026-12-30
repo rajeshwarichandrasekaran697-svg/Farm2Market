@@ -55,11 +55,13 @@ function BuyerDashboard() {
     socket.on("newProduct", loadProducts);
     socket.on("productUpdated", loadProducts);
     socket.on("productDeleted", loadProducts);
+    socket.on("orderStatusUpdated", loadOrders);
 
     return () => {
       socket.off("newProduct", loadProducts);
       socket.off("productUpdated", loadProducts);
       socket.off("productDeleted", loadProducts);
+      socket.off("orderStatusUpdated", loadOrders);
     };
   }, []);
 
@@ -68,7 +70,9 @@ function BuyerDashboard() {
     try {
       const res = await fetch(`${BACKEND_URL}/api/products`);
 
-      if (!res.ok) throw new Error("Failed to load products");
+      if (!res.ok) {
+        throw new Error("Failed to load products");
+      }
 
       const data = await res.json();
       setProducts(Array.isArray(data) ? data : []);
@@ -80,11 +84,26 @@ function BuyerDashboard() {
   // ================= ORDERS =================
   const loadOrders = async () => {
     try {
-      const res = await fetch(`${BACKEND_URL}/api/orders/all`);
+      const token = localStorage.getItem("token");
 
-      if (!res.ok) throw new Error("Failed to load orders");
+      if (!token) {
+        console.log("Login token not found");
+        setOrders([]);
+        return;
+      }
+
+      const res = await fetch(`${BACKEND_URL}/api/orders/all`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
 
       const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.message || "Failed to load orders");
+      }
+
       setOrders(Array.isArray(data) ? data : []);
     } catch (err) {
       console.log("ORDER LOAD ERROR:", err);
@@ -97,11 +116,18 @@ function BuyerDashboard() {
     if (!selectedProduct) return alert("Select product");
     if (!method) return alert("Select payment");
 
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      return alert("Please login again");
+    }
+
     try {
       const res = await fetch(`${BACKEND_URL}/api/orders/buy`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           productId: selectedProduct._id,
@@ -142,8 +168,8 @@ function BuyerDashboard() {
       setPin("");
       setSelectedProduct(null);
 
-      loadProducts();
-      loadOrders();
+      await loadProducts();
+      await loadOrders();
     } catch (err) {
       console.log("ORDER ERROR:", err);
       alert("Something went wrong");
@@ -484,7 +510,6 @@ function BuyerDashboard() {
               📍 Track Order
             </button>
 
-            {/* DOWNLOAD BILL */}
             <button
               onClick={() => downloadBill(o)}
               style={{
