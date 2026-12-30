@@ -24,6 +24,13 @@ const orderSchema = new mongoose.Schema(
       required: true,
     },
 
+    buyerId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: false,
+      index: true,
+    },
+
     quantity: {
       type: Number,
       default: 1,

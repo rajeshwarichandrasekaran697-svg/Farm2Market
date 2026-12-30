@@ -12,83 +12,46 @@ const adminMiddleware = require("../middleware/admin");
 
 router.post("/buy", auth, async (req, res) => {
   try {
-    const { productId, quantity, paymentMethod, buyerPhone, buyerAddress } =
-      req.body;
+    let { productId, quantity, paymentMethod, buyerAddress } = req.body;
 
-    if (req.user.role !== "buyer") {
-      return res.status(403).json({
-        success: false,
-        message: "Only buyers can place orders",
-      });
-    }
+    quantity = Number(quantity) || 1;
 
     const user = await User.findById(req.user.id);
 
-    if (!user) {
-      return res.status(404).json({
-        message: "User account not found",
-      });
-    }
-
-    const finalQuantity = Number(quantity) || 1;
-
-    if (finalQuantity < 1) {
+    if (!user || !user.phone) {
       return res.status(400).json({
-        message: "Invalid quantity",
+        message: "Registered buyer phone number not found",
       });
     }
 
     const product = await Product.findById(productId);
 
     if (!product) {
-      return res.status(404).json({
-        message: "Product not found",
-      });
+      return res.status(404).json({ message: "Product not found" });
     }
 
-    if (product.quantity < finalQuantity) {
-      return res.status(400).json({
-        message: "Out of stock",
-      });
+    if (product.quantity < quantity) {
+      return res.status(400).json({ message: "Out of stock" });
     }
 
-    product.quantity -= finalQuantity;
+    product.quantity -= quantity;
     await product.save();
 
     const deliveryDate = new Date();
     deliveryDate.setDate(deliveryDate.getDate() + 2);
 
-    const deliveryTime = "10:00 AM - 6:00 PM";
-
-    const order = new Order({
-      userId: user._id,
-
+    const order = await Order.create({
+      buyerId: user._id,
+      buyerPhone: user.phone,
       productName: product.name,
       price: product.price,
-
-      quantity: finalQuantity,
-
-      // Use registered account phone when available
-      buyerPhone: user.phone || buyerPhone,
-
-      buyerAddress: buyerAddress || "Chennai",
-
+      quantity,
       status: "Order Placed",
       deliveryDate,
-      deliveryTime,
+      deliveryTime: "10:00 AM - 6:00 PM",
       paymentMethod,
+      buyerAddress: buyerAddress || "Chennai",
     });
-
-    if (!order.buyerPhone) {
-      product.quantity += finalQuantity;
-      await product.save();
-
-      return res.status(400).json({
-        message: "Buyer contact number is required",
-      });
-    }
-
-    await order.save();
 
     req.io.emit("orderNotification");
 
@@ -99,11 +62,35 @@ router.post("/buy", auth, async (req, res) => {
       deliveryTime,
     });
   } catch (err) {
-    console.log("BUY ORDER ERROR:", err);
+    console.log("BUY ERROR:", err);
+    res.status(500).json({ message: "Order failed" });
+  }
+});
 
-    res.status(500).json({
-      message: "Order failed",
-    });
+router.get("/my", auth, async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id);
+
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    // New orders use buyerId.
+    // Old orders without buyerId are matched using registered phone.
+    const orders = await Order.find({
+      $or: [
+        { buyerId: user._id },
+        {
+          buyerId: { $exists: false },
+          buyerPhone: user.phone,
+        },
+      ],
+    }).sort({ createdAt: -1 });
+
+    res.json(orders);
+  } catch (err) {
+    console.log("MY ORDERS ERROR:", err);
+    res.status(500).json({ message: "Error fetching your orders" });
   }
 });
 

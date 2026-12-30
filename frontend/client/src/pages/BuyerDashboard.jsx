@@ -82,28 +82,22 @@ function BuyerDashboard() {
   };
 
   // ================= ORDERS =================
+
   const loadOrders = async () => {
     try {
       const token = localStorage.getItem("token");
 
-      if (!token) {
-        console.log("Login token not found");
-        setOrders([]);
-        return;
-      }
-
-      const res = await fetch(`${BACKEND_URL}/api/orders/all`, {
+      const res = await fetch(`${BACKEND_URL}/api/orders/my`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
       });
 
-      const data = await res.json();
-
       if (!res.ok) {
-        throw new Error(data.message || "Failed to load orders");
+        throw new Error("Failed to load your orders");
       }
 
+      const data = await res.json();
       setOrders(Array.isArray(data) ? data : []);
     } catch (err) {
       console.log("ORDER LOAD ERROR:", err);
@@ -127,7 +121,7 @@ function BuyerDashboard() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
+          Authorization: `Bearer ${localStorage.getItem("token")}`,
         },
         body: JSON.stringify({
           productId: selectedProduct._id,
