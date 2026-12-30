@@ -19,20 +19,31 @@ function Login() {
   const changeMode = (newMode) => {
     setMode(newMode);
     resetOtp();
+    setRole("buyer");
   };
 
-  /* =========================
-     SEND OTP
-  ========================= */
-
+  // ================= SEND OTP =================
   const sendOTP = async () => {
-    if (!phone.trim() && !email.trim()) {
+    const cleanPhone = phone.trim();
+    const cleanEmail = email.trim().toLowerCase();
+
+    if (!cleanPhone && !cleanEmail) {
       alert("Enter phone number or email");
       return;
     }
 
-    if (phone.trim() && email.trim()) {
+    if (cleanPhone && cleanEmail) {
       alert("Use only phone OR email");
+      return;
+    }
+
+    if (cleanPhone && !/^[0-9]{10}$/.test(cleanPhone)) {
+      alert("Enter a valid 10-digit phone number");
+      return;
+    }
+
+    if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      alert("Enter a valid email address");
       return;
     }
 
@@ -50,8 +61,8 @@ function Login() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          phone: phone.trim() || undefined,
-          email: email.trim() || undefined,
+          phone: cleanPhone || undefined,
+          email: cleanEmail || undefined,
           role,
           mode,
         }),
@@ -67,7 +78,7 @@ function Login() {
       if (data.otp) {
         alert("Testing OTP: " + data.otp);
       } else {
-        alert(data.message || "OTP requested successfully");
+        alert(data.message || "OTP sent successfully");
       }
 
       setShowOtp(true);
@@ -79,12 +90,9 @@ function Login() {
     }
   };
 
-  /* =========================
-     VERIFY OTP
-  ========================= */
-
+  // ================= VERIFY OTP =================
   const verifyOTP = async () => {
-    if (!otp || otp.length !== 6) {
+    if (!/^[0-9]{6}$/.test(otp)) {
       alert("Enter valid 6-digit OTP");
       return;
     }
@@ -99,9 +107,10 @@ function Login() {
         },
         body: JSON.stringify({
           phone: phone.trim() || undefined,
-          email: email.trim() || undefined,
+          email: email.trim().toLowerCase() || undefined,
           otp,
           role,
+          mode,
         }),
       });
 
@@ -112,23 +121,29 @@ function Login() {
         return;
       }
 
-      if (data.success) {
-        localStorage.setItem("user", JSON.stringify(data.user));
-        localStorage.setItem("token", data.token);
+      if (!data.success || !data.token || !data.user) {
+        alert("Invalid server response");
+        return;
+      }
 
-        alert(
-          mode === "register"
-            ? "Registration successful!"
-            : "Login successful!",
-        );
+      // Save login information
+      localStorage.setItem("user", JSON.stringify(data.user));
+      localStorage.setItem("token", data.token);
 
-        if (data.user.role === "farmer") {
-          window.location.href = "/farmer-dashboard";
-        } else if (data.user.role === "buyer") {
-          window.location.href = "/buyer-dashboard";
-        } else if (data.user.role === "admin") {
-          window.location.href = "/admin-dashboard";
-        }
+      alert(
+        mode === "register" ? "Registration successful!" : "Login successful!",
+      );
+
+      const userRole = data.user.role;
+
+      if (userRole === "farmer") {
+        window.location.href = "/farmer-dashboard";
+      } else if (userRole === "buyer") {
+        window.location.href = "/buyer-dashboard";
+      } else if (userRole === "admin") {
+        window.location.href = "/admin-dashboard";
+      } else {
+        alert("Invalid user role");
       }
     } catch (error) {
       console.log("VERIFY OTP ERROR:", error);
@@ -138,10 +153,9 @@ function Login() {
     }
   };
 
+  // ================= UI =================
   return (
     <div style={pageStyle}>
-      {/* LEFT SIDE */}
-
       <div style={leftSide}>
         <div style={cardStyle}>
           <h2 style={{ marginBottom: 5 }}>Welcome 👋</h2>
@@ -150,8 +164,7 @@ function Login() {
             {mode === "login" ? "Login" : "Register"}
           </h1>
 
-          {/* MODE SELECT */}
-
+          {/* LOGIN / REGISTER */}
           <div style={modeContainer}>
             <button
               type="button"
@@ -179,7 +192,6 @@ function Login() {
           </div>
 
           {/* ROLE */}
-
           <label style={labelStyle}>Select Role</label>
 
           <select
@@ -195,13 +207,13 @@ function Login() {
           </select>
 
           {/* PHONE */}
-
           <label style={labelStyle}>Phone Number</label>
 
           <input
-            type="text"
-            placeholder="📱 Enter phone number"
+            type="tel"
+            placeholder="📱 Enter 10-digit phone number"
             value={phone}
+            maxLength={10}
             disabled={showOtp || loading}
             onChange={(e) => {
               setPhone(e.target.value.replace(/\D/g, ""));
@@ -214,7 +226,6 @@ function Login() {
           <p style={{ textAlign: "center", margin: "8px 0" }}>OR</p>
 
           {/* EMAIL */}
-
           <label style={labelStyle}>Email Address</label>
 
           <input
@@ -231,7 +242,6 @@ function Login() {
           />
 
           {/* OTP */}
-
           {!showOtp ? (
             <button
               type="button"
@@ -254,6 +264,7 @@ function Login() {
 
               <input
                 type="text"
+                inputMode="numeric"
                 placeholder="🔐 6-digit OTP"
                 value={otp}
                 onChange={(e) =>
@@ -300,7 +311,6 @@ function Login() {
       </div>
 
       {/* RIGHT SIDE */}
-
       <div style={rightSide}>
         <h1 style={{ fontSize: "40px" }}>Farm2Market 🌾</h1>
 
@@ -313,6 +323,7 @@ function Login() {
           alt="farmer"
           style={{
             width: "200px",
+            maxWidth: "80%",
             marginTop: 30,
           }}
         />
@@ -321,23 +332,23 @@ function Login() {
   );
 }
 
-/* =========================
-   STYLES
-========================= */
+// ================= STYLES =================
 
 const pageStyle = {
   display: "flex",
   minHeight: "100vh",
   fontFamily: "Segoe UI, sans-serif",
+  flexWrap: "wrap",
 };
 
 const leftSide = {
-  flex: 1,
+  flex: "1 1 420px",
   display: "flex",
   justifyContent: "center",
   alignItems: "center",
   background: "#f4f7f9",
   padding: "25px",
+  boxSizing: "border-box",
 };
 
 const cardStyle = {
@@ -347,10 +358,12 @@ const cardStyle = {
   padding: "30px",
   borderRadius: "15px",
   boxShadow: "0 10px 30px rgba(0,0,0,0.15)",
+  boxSizing: "border-box",
 };
 
 const rightSide = {
-  flex: 1,
+  flex: "1 1 320px",
+  minHeight: "400px",
   background: "linear-gradient(to right, #1e7d34, #4caf50)",
   color: "white",
   display: "flex",
@@ -359,6 +372,7 @@ const rightSide = {
   flexDirection: "column",
   textAlign: "center",
   padding: "40px",
+  boxSizing: "border-box",
 };
 
 const description = {
