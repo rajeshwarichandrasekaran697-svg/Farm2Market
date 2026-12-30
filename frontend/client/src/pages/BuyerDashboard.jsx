@@ -87,17 +87,27 @@ function BuyerDashboard() {
     try {
       const token = localStorage.getItem("token");
 
+      if (!token) {
+        console.log("Login token missing");
+        setOrders([]);
+        return;
+      }
+
       const res = await fetch(`${BACKEND_URL}/api/orders/my`, {
+        method: "GET",
         headers: {
           Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
         },
       });
 
+      const data = await res.json();
+
       if (!res.ok) {
-        throw new Error("Failed to load your orders");
+        console.log("MY ORDERS API ERROR:", data);
+        throw new Error(data.message || "Failed to load orders");
       }
 
-      const data = await res.json();
       setOrders(Array.isArray(data) ? data : []);
     } catch (err) {
       console.log("ORDER LOAD ERROR:", err);
