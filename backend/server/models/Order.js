@@ -2,11 +2,21 @@ const mongoose = require("mongoose");
 
 const orderSchema = new mongoose.Schema(
   {
-    // Link order to logged-in account
     userId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       index: true,
+    },
+
+    buyerId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      index: true,
+    },
+
+    productId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Product",
     },
 
     productName: {
@@ -17,23 +27,25 @@ const orderSchema = new mongoose.Schema(
     price: {
       type: Number,
       required: true,
+      min: 0,
     },
+
+    amount: {
+      type: Number,
+      min: 0,
+    },
+
+    buyer: String,
 
     buyerPhone: {
       type: String,
       required: true,
     },
 
-    buyerId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
-      required: false,
-      index: true,
-    },
-
     quantity: {
       type: Number,
       default: 1,
+      min: 1,
     },
 
     status: {
@@ -41,11 +53,23 @@ const orderSchema = new mongoose.Schema(
       default: "Order Placed",
     },
 
+    deliveryStatus: String,
+
+    paymentMethod: String,
+
+    paymentStatus: {
+      type: String,
+      enum: ["pending", "paid", "failed"],
+      default: "pending",
+    },
+
+    paymentId: String,
+
+    razorpayOrderId: String,
+
     deliveryDate: Date,
 
     deliveryTime: String,
-
-    paymentMethod: String,
 
     buyerAddress: {
       type: String,
@@ -57,7 +81,9 @@ const orderSchema = new mongoose.Schema(
       lng: Number,
     },
   },
-  { timestamps: true },
+  {
+    timestamps: true,
+  },
 );
 
 module.exports = mongoose.model("Order", orderSchema);

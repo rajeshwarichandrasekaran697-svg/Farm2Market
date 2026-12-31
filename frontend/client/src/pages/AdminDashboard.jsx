@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { io } from "socket.io-client";
 import ChatBox from "../components/ChatBox";
 import LogoutButton from "../components/LogoutButton";
@@ -13,16 +13,60 @@ import {
   ResponsiveContainer,
 } from "recharts";
 
-const socket = io("https://farm2market-1kji.onrender.com");
+const BACKEND_URL = "https://farm2market-1kji.onrender.com";
 
 function AdminDashboard() {
   const [orders, setOrders] = useState([]);
   const [popup, setPopup] = useState("");
   const [trackingId, setTrackingId] = useState(null);
 
-  /* LOAD */
+  const token = localStorage.getItem("token");
+
+  const authHeaders = () => ({
+    Authorization: `Bearer ${localStorage.getItem("token")}`,
+    "Content-Type": "application/json",
+  });
+
+  // ================= LOAD ORDERS =================
+
+  const loadOrders = useCallback(async () => {
+    try {
+      const currentToken = localStorage.getItem("token");
+
+      if (!currentToken) {
+        console.error("Admin token not found");
+        return;
+      }
+
+      const res = await fetch(`${BACKEND_URL}/api/orders/all`, {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${currentToken}`,
+        },
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.message || "Unable to load orders");
+      }
+
+      setOrders(Array.isArray(data) ? data : []);
+    } catch (err) {
+      console.error("LOAD ORDERS ERROR:", err);
+    }
+  }, []);
+
+  // ================= SOCKET =================
+
   useEffect(() => {
+    if (!token) return;
+
     loadOrders();
+
+    const socket = io(BACKEND_URL, {
+      transports: ["websocket", "polling"],
+    });
 
     socket.on("orderNotification", () => {
       setPopup("🛒 New Order Received!");
@@ -32,86 +76,44 @@ function AdminDashboard() {
     });
 
     socket.on("orderStatusUpdated", loadOrders);
+    socket.on("newOrder", loadOrders);
 
     return () => {
-      socket.off("orderNotification");
-      socket.off("orderStatusUpdated");
+      socket.disconnect();
     };
-  }, []);
+  }, [token, loadOrders]);
 
-  /* FETCH */
-  const loadOrders = async () => {
-    try {
-      const token = localStorage.getItem("token");
-
-      if (!token) {
-        console.log("Admin token not found");
-        return;
-      }
-
-      const res = await fetch(
-        "https://farm2market-1kji.onrender.com/api/orders/all",
-        {
-          method: "GET",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-        },
-      );
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        console.log("Orders API Error:", data);
-        return;
-      }
-
-      setOrders(Array.isArray(data) ? data : []);
-      console.log("Total orders loaded:", data.length);
-    } catch (err) {
-      console.log("LOAD ORDERS ERROR:", err);
-    }
-  };
-
-  /* UPDATE */
+  // ================= UPDATE STATUS =================
 
   const updateStatus = async (id) => {
     try {
-      const token = localStorage.getItem("token");
-
-      const res = await fetch(
-        `https://farm2market-1kji.onrender.com/api/orders/status/${id}`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-        },
-      );
+      const res = await fetch(`${BACKEND_URL}/api/orders/status/${id}`, {
+        method: "POST",
+        headers: authHeaders(),
+      });
 
       const data = await res.json();
 
       if (!res.ok) {
-        console.log("STATUS UPDATE ERROR:", data);
         throw new Error(data.message || "Status update failed");
       }
 
       await loadOrders();
+      alert("Order status updated successfully");
     } catch (err) {
       alert(err.message || "Unable to update order status");
-      console.log(err);
     }
   };
 
-  /* START TRACKING */
+  // ================= START TRACKING =================
+
   const startTracking = (orderId) => {
     if (!navigator.geolocation) {
-      return alert("GPS not supported");
+      alert("GPS not supported");
+      return;
     }
 
-    if (trackingId) {
+    if (trackingId !== null) {
       navigator.geolocation.clearWatch(trackingId);
     }
 
@@ -121,37 +123,49 @@ function AdminDashboard() {
         const lng = position.coords.longitude;
 
         try {
-          await fetch(
-            `https://farm2market-1kji.onrender.com/api/orders/location/${orderId}`,
+          const res = await fetch(
+            `${BACKEND_URL}/api/orders/location/${orderId}`,
             {
               method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-              },
+              headers: authHeaders(),
               body: JSON.stringify({ lat, lng }),
             },
           );
-        } catch {
-          console.log("Location update failed");
+
+          if (!res.ok) {
+            const data = await res.json();
+            console.error("LOCATION UPDATE ERROR:", data);
+          }
+        } catch (err) {
+          console.error("Location update failed:", err);
         }
       },
-      (err) => console.log(err),
-      { enableHighAccuracy: true },
+      (err) => {
+        console.error("GPS ERROR:", err);
+        alert("Unable to access location. Check GPS permission.");
+      },
+      {
+        enableHighAccuracy: true,
+        maximumAge: 5000,
+        timeout: 10000,
+      },
     );
 
     setTrackingId(id);
   };
 
-  /* STOP TRACKING */
+  // ================= STOP TRACKING =================
+
   const stopTracking = () => {
-    if (trackingId) {
+    if (trackingId !== null) {
       navigator.geolocation.clearWatch(trackingId);
       setTrackingId(null);
-      alert("Tracking Stopped");
+      alert("Tracking stopped");
     }
   };
 
-  /* STOP TRACKING ON UNMOUNT */
+  // ================= CLEANUP =================
+
   useEffect(() => {
     return () => {
       if (trackingId !== null) {
@@ -160,32 +174,42 @@ function AdminDashboard() {
     };
   }, [trackingId]);
 
-  /* REVENUE */
+  // ================= REVENUE =================
+
   const revenue = orders.reduce(
-    (a, b) => a + (b.price || 0) * (b.quantity || 0),
+    (total, order) =>
+      total + Number(order.price || 0) * Number(order.quantity || 0),
     0,
   );
 
-  /* CHART DATA */
+  // ================= CHART DATA =================
+
   const getChartData = () => {
     const map = {};
 
-    orders.forEach((o) => {
-      const date = new Date(o.createdAt).toLocaleDateString("en-IN");
+    orders.forEach((order) => {
+      const date = order.createdAt
+        ? new Date(order.createdAt).toLocaleDateString("en-IN")
+        : "Unknown";
 
-      map[date] = (map[date] || 0) + (o.price || 0) * (o.quantity || 0);
+      map[date] =
+        (map[date] || 0) +
+        Number(order.price || 0) * Number(order.quantity || 0);
     });
 
-    return Object.keys(map).map((d) => ({
-      date: d,
-      revenue: map[d],
+    return Object.keys(map).map((date) => ({
+      date,
+      revenue: map[date],
     }));
   };
 
-  /* PROGRESS */
+  // ================= PROGRESS =================
+
   const steps = ["Order Placed", "Shipped", "Out for Delivery", "Delivered"];
 
   const getStep = (status) => steps.indexOf(status);
+
+  // ================= UI =================
 
   return (
     <div
@@ -195,7 +219,6 @@ function AdminDashboard() {
         minHeight: "100vh",
       }}
     >
-      {/* NOTIFICATION */}
       {popup && (
         <div
           style={{
@@ -204,7 +227,7 @@ function AdminDashboard() {
             right: 20,
             background: "#28a745",
             color: "#fff",
-            padding: "15px",
+            padding: 15,
             borderRadius: 10,
             zIndex: 1000,
           }}
@@ -213,7 +236,6 @@ function AdminDashboard() {
         </div>
       )}
 
-      {/* HEADER */}
       <div
         style={{
           display: "flex",
@@ -231,14 +253,13 @@ function AdminDashboard() {
       <h3>Total Orders: {orders.length}</h3>
       <h3>Revenue: ₹{revenue}</h3>
 
-      {/* CHART */}
       <h2>📊 Daily Revenue</h2>
 
       <div
         style={{
           width: "100%",
-          maxWidth: "900px",
-          height: "350px",
+          maxWidth: 900,
+          height: 350,
           margin: "20px auto",
           background: "#fff",
           padding: 20,
@@ -253,7 +274,6 @@ function AdminDashboard() {
             <XAxis dataKey="date" />
             <YAxis />
             <Tooltip />
-
             <Line
               type="monotone"
               dataKey="revenue"
@@ -264,18 +284,17 @@ function AdminDashboard() {
         </ResponsiveContainer>
       </div>
 
-      {/* ORDERS */}
       <h2>📦 Orders</h2>
 
       {orders.length === 0 ? (
         <p>No orders</p>
       ) : (
-        orders.map((o) => {
-          const currentStep = getStep(o.status);
+        orders.map((order) => {
+          const currentStep = getStep(order.status);
 
           return (
             <div
-              key={o._id}
+              key={order._id}
               style={{
                 background: "#fff",
                 padding: 15,
@@ -283,38 +302,37 @@ function AdminDashboard() {
                 borderRadius: 10,
               }}
             >
-              <h3>{o.productName}</h3>
+              <h3>{order.productName}</h3>
 
-              <p>₹{o.price}</p>
-              <p>Qty: {o.quantity}</p>
-              <p>📞 {o.buyerPhone}</p>
+              <p>₹{order.price}</p>
+              <p>Qty: {order.quantity}</p>
+              <p>📞 {order.buyerPhone}</p>
 
               <p>
-                {o.deliveryDate
-                  ? new Date(o.deliveryDate).toDateString()
+                {order.deliveryDate
+                  ? new Date(order.deliveryDate).toDateString()
                   : "Delivery date unavailable"}
               </p>
 
-              <p>{o.deliveryTime || "N/A"}</p>
+              <p>{order.deliveryTime || "N/A"}</p>
 
               <p
                 style={{
-                  color: o.status === "Delivered" ? "green" : "orange",
+                  color: order.status === "Delivered" ? "green" : "orange",
                 }}
               >
-                {o.status}
+                {order.status}
               </p>
 
-              {/* PROGRESS */}
               <div
                 style={{
                   display: "flex",
                   marginTop: 10,
                 }}
               >
-                {steps.map((s, i) => (
+                {steps.map((step, index) => (
                   <div
-                    key={i}
+                    key={step}
                     style={{
                       flex: 1,
                       textAlign: "center",
@@ -325,29 +343,38 @@ function AdminDashboard() {
                         width: 20,
                         height: 20,
                         borderRadius: "50%",
-                        background: i <= currentStep ? "green" : "gray",
+                        background:
+                          currentStep >= 0 && index <= currentStep
+                            ? "green"
+                            : "gray",
                         margin: "auto",
                       }}
                     />
 
-                    <p style={{ fontSize: 12 }}>{s}</p>
+                    <p style={{ fontSize: 12 }}>{step}</p>
                   </div>
                 ))}
               </div>
 
-              {/* ACTIONS */}
-              {o.status !== "Delivered" && (
-                <button onClick={() => updateStatus(o._id)}>
+              {order.status !== "Delivered" && (
+                <button onClick={() => updateStatus(order._id)}>
                   Update Status
                 </button>
               )}
 
               <button
                 onClick={() => {
-                  const msg = `Order Delivered: ${o.productName}`;
+                  if (!order.buyerPhone) {
+                    alert("Buyer phone number unavailable");
+                    return;
+                  }
+
+                  const message = `Order Update: ${order.productName}`;
 
                   window.open(
-                    `https://wa.me/91${o.buyerPhone}?text=${encodeURIComponent(msg)}`,
+                    `https://wa.me/91${order.buyerPhone}?text=${encodeURIComponent(
+                      message,
+                    )}`,
                     "_blank",
                   );
                 }}
@@ -356,7 +383,7 @@ function AdminDashboard() {
               </button>
 
               <button
-                onClick={() => (window.location.href = `/track/${o._id}`)}
+                onClick={() => (window.location.href = `/track/${order._id}`)}
                 style={{
                   background: "#1e7d34",
                   color: "#fff",
@@ -369,11 +396,10 @@ function AdminDashboard() {
                 🚚 Track
               </button>
 
-              {/* TRACKING */}
-              {o.status !== "Delivered" && (
+              {order.status !== "Delivered" && (
                 <>
                   <button
-                    onClick={() => startTracking(o._id)}
+                    onClick={() => startTracking(order._id)}
                     style={{
                       marginTop: 5,
                       background: "#007bff",
@@ -407,7 +433,6 @@ function AdminDashboard() {
         })
       )}
 
-      {/* CHATBOT */}
       <ChatBox />
     </div>
   );
